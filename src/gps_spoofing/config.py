@@ -45,6 +45,39 @@ class Config:
     attack_type: str = "none"  # "none", "jump", "ramp" or "staircase"
     attack_start: float = 40.0  # seconds
     jump_size: float = 10.0  # m: sudden offset
-    ramp_rate: float = 0.3  # m/s: offset grows steadily
+    ramp_rate: float = 1.0  # m/s: offset grows steadily
     step_size: float = 1.0  # m: each stair of the staircase
     step_interval: float = 3.0  # s between two stairs
+
+
+@dataclass
+class ExperimentConfig:
+    """Settings of the EXPERIMENTS (how we compare detectors), not of the simulated world."""
+
+    alarm_k: int = 3  # alarm after this many positive steps in a row
+    target_fa: float = 0.05  # fraction of clean runs allowed to raise a false alarm
+    n_calib: int = 40  # clean runs used to set the thresholds
+    n_test: int = 20  # attacked runs used to measure the detectors
+    calib_seed_start: int = 1000  # calibration seeds: 1000, 1001, ...
+    test_seed_start: int = 0  # test seeds: 0, 1, ...
+    kappa: float = 0.2  # CUSUM allowance
+    ramp_rates: tuple = (0.1, 0.3, 1.0)
+
+
+@dataclass
+class DatasetConfig:
+    """How the training/validation/test runs are generated."""
+
+    n_runs: int = 450
+    seed_start: int = 5000  # dataset seeds: 5000, 5001, ... (not used elsewhere)
+    frac_train: float = 0.70
+    frac_val: float = 0.15  # the rest is the test set
+    # probability of each run type: none, jump, ramp, staircase
+    type_probs: tuple = (0.25, 0.15, 0.35, 0.25)
+    # attack settings are drawn at random inside these ranges
+    start_range: tuple = (30.0, 80.0)  # s
+    jump_range: tuple = (5.0, 20.0)  # m
+    ramp_range: tuple = (0.1, 1.0)  # m/s (drawn on a log scale)
+    step_size_range: tuple = (0.5, 2.0)  # m
+    step_interval_range: tuple = (2.0, 5.0)  # s
+    path: str = "data/dataset.pkl"
