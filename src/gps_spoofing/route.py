@@ -30,6 +30,14 @@ class Route:
             (tangent[0] * offset[1] - tangent[1] * offset[0]) / np.linalg.norm(tangent)
         )
 
+    def left_normal(self, x: float, y: float) -> np.ndarray:
+        """Unit vector pointing to the LEFT of the route's direction of travel."""
+        i = self.nearest_index(x, y)
+        i = min(i, len(self.points) - 2)
+        t = self.points[i + 1] - self.points[i]
+        t = t / np.linalg.norm(t)
+        return np.array([-t[1], t[0]])
+
     def initial_heading(self) -> float:
         d = self.points[1] - self.points[0]
         return float(np.arctan2(d[1], d[0]))

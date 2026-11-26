@@ -1,7 +1,8 @@
-"""The simulation loop: noisy sensors + Kalman filter, no attack yet."""
+"""The simulation loop: noisy sensors + attack + Kalman filter."""
 
 import numpy as np
 
+from gps_spoofing.attacks import attack_active, attack_offset
 from gps_spoofing.config import Config
 from gps_spoofing.controller import pure_pursuit
 from gps_spoofing.ekf import EKF
@@ -40,6 +41,8 @@ def run_simulation(cfg: Config | None = None) -> dict:
         "S_xx",
         "S_yy",
         "nis",
+        "attack_offset",
+        "label",
     ]
     log = {k: [] for k in keys}
     n_steps = int(cfg.max_duration / cfg.dt)
@@ -58,13 +61,20 @@ def run_simulation(cfg: Config | None = None) -> dict:
         # 3. the sensors read the new true state, with noise
         m = measure(state, steer, cfg, rng)
 
-        # 4. the Kalman filter: predict, then correct with GPS and odometer
+        # 4. the attacker corrupts the GPS reading (sideways to the route)
+        t = k * cfg.dt
+        offset = attack_offset(cfg, t)
+        normal = route.left_normal(state.x, state.y)
+        m.gnss_x += offset * normal[0]
+        m.gnss_y += offset * normal[1]
+
+        # 5. the Kalman filter: predict, then correct with GPS and odometer
         ekf.predict(m.yaw_rate)
         nu, S, nis = ekf.update_gnss(m.gnss_x, m.gnss_y)
         ekf.update_speed(m.speed)
 
-        # 5. log what happened
-        log["t"].append(k * cfg.dt)
+        # 6. log what happened
+        log["t"].append(t)
         log["x"].append(state.x)
         log["y"].append(state.y)
         log["theta"].append(state.theta)
@@ -84,6 +94,8 @@ def run_simulation(cfg: Config | None = None) -> dict:
         log["S_xx"].append(S[0, 0])
         log["S_yy"].append(S[1, 1])
         log["nis"].append(nis)
+        log["attack_offset"].append(offset)
+        log["label"].append(attack_active(cfg, t))
 
         if route.is_finished(state.x, state.y):
             break

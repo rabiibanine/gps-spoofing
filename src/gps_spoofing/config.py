@@ -40,3 +40,11 @@ class Config:
     ekf_gnss_std: float | None = (
         None  # GPS noise the FILTER assumes (None = the true one)
     )
+
+    # --- attack (applied to the GPS reading only) ---
+    attack_type: str = "none"  # "none", "jump", "ramp" or "staircase"
+    attack_start: float = 40.0  # seconds
+    jump_size: float = 10.0  # m: sudden offset
+    ramp_rate: float = 0.3  # m/s: offset grows steadily
+    step_size: float = 1.0  # m: each stair of the staircase
+    step_interval: float = 3.0  # s between two stairs
