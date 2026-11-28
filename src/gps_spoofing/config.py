@@ -62,6 +62,7 @@ class ExperimentConfig:
     test_seed_start: int = 0  # test seeds: 0, 1, ...
     kappa: float = 0.2  # CUSUM allowance
     ramp_rates: tuple = (0.1, 0.3, 1.0)
+    n_train_seeds: int = 10  # how many times each LSTM is trained from scratch
 
 
 @dataclass
