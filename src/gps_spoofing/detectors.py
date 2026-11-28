@@ -9,16 +9,13 @@ def score_nis(out: dict) -> np.ndarray:
     return out["nis"]
 
 
-def score_cusum(out: dict, kappa: float = 0.2) -> np.ndarray:
-    """D2: two-sided CUSUM on the normalised residuals of x and y.
+def cusum_score(r: np.ndarray, kappa: float = 0.2) -> np.ndarray:
+    """Two-sided CUSUM on normalised residuals r, shape (T, 2): one column per axis.
 
-    r = nu / sqrt(S). g+ grows when residuals lean positive, g- when they lean
-    negative. kappa is the 'allowance': residuals smaller than kappa never build up.
-    The score is the largest of the four sums.
+    g+ grows when residuals lean positive, g- when they lean negative. kappa is the
+    'allowance': residuals smaller than kappa never build up. The score is the largest
+    of the four sums.
     """
-    r = np.column_stack(
-        [out["nu_x"] / np.sqrt(out["S_xx"]), out["nu_y"] / np.sqrt(out["S_yy"])]
-    )
     g_pos = np.zeros(2)
     g_neg = np.zeros(2)
     score = np.zeros(len(r))
@@ -27,3 +24,11 @@ def score_cusum(out: dict, kappa: float = 0.2) -> np.ndarray:
         g_neg = np.maximum(0.0, g_neg - ri - kappa)
         score[i] = max(g_pos.max(), g_neg.max())
     return score
+
+
+def score_cusum(out: dict, kappa: float = 0.2) -> np.ndarray:
+    """D2 from a simulation output: CUSUM on the normalised residuals nu / sqrt(S)."""
+    r = np.column_stack(
+        [out["nu_x"] / np.sqrt(out["S_xx"]), out["nu_y"] / np.sqrt(out["S_yy"])]
+    )
+    return cusum_score(r, kappa)

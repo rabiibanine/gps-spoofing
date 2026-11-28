@@ -81,3 +81,22 @@ class DatasetConfig:
     step_size_range: tuple = (0.5, 2.0)  # m
     step_interval_range: tuple = (2.0, 5.0)  # s
     path: str = "data/dataset.pkl"
+
+
+@dataclass
+class TrainConfig:
+    """How an LSTM detector is trained."""
+
+    features: str = (
+        "x_res"  # "x_res" = Kalman residuals (D4), "x_raw" = raw sensors (D3)
+    )
+    hidden: int = 32  # size of the memory (number of slots)
+    lr: float = 1e-3  # learning rate
+    batch_size: int = 16  # runs processed together
+    max_epochs: int = 150  # one epoch = one pass over all training runs
+    patience: int = 25  # stop if validation loss doesn't improve for this many epochs
+    mask_below_m: float = (
+        2.0  # ignore attack steps while the lie is smaller than this (0 = off)
+    )
+    seed: int = 0
+    model_path: str = "data/d4.pt"

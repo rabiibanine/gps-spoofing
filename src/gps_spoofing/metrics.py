@@ -56,3 +56,26 @@ def evaluate(
         "median_delay": float(np.median(delays)),
         "mean_dev": float(np.mean(devs)) if devs else float("nan"),
     }
+
+
+def evaluate_records(
+    records: list, scores: list, threshold: float, dt: float, k: int = 3
+) -> dict:
+    """Like `evaluate`, but each run has its own attack start (as in the dataset)."""
+    delays, devs, hits = [], [], 0
+    for rec, score in zip(records, scores):
+        start_idx = int(rec["attack_start"] / dt)
+        i = first_alarm(score, threshold, k, start=start_idx)
+        if i is None:
+            delays.append(
+                rec["t"][-1] - rec["attack_start"]
+            )  # missed: 'not before the end'
+        else:
+            hits += 1
+            delays.append(rec["t"][i] - rec["attack_start"])
+            devs.append(abs(rec["cte"][i]))
+    return {
+        "rate": hits / len(records),
+        "median_delay": float(np.median(delays)),
+        "mean_dev": float(np.mean(devs)) if devs else float("nan"),
+    }
