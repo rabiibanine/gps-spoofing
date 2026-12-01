@@ -63,6 +63,14 @@ class ExperimentConfig:
     kappa: float = 0.2  # CUSUM allowance
     ramp_rates: tuple = (0.1, 0.3, 1.0)
     n_train_seeds: int = 10  # how many times each LSTM is trained from scratch
+    train_fractions: tuple = (
+        0.1,
+        0.25,
+        0.5,
+    )  # data-scarcity test: share of the training runs used
+    n_scarcity_seeds: int = (
+        5  # seeds per (detector, fraction) in the data-scarcity test
+    )
 
 
 @dataclass
