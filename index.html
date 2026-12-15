@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leurrage GPS d'un véhicule autonome : filtre de Kalman + Deep Learning</title>
+<meta name="description" content="Simulateur : une attaque de leurrage GPS dévie un véhicule autonome de son itinéraire ; un filtre de Kalman et un LSTM la détectent.">
+<link rel="stylesheet" href="web/style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <p class="kicker">Projet de module Cybersécurité · Sujet 28 : fiabilité de la navigation autonome</p>
+    <h1>Leurrage GPS d'un véhicule autonome</h1>
+    <p class="lede">Un attaquant falsifie la position GPS d'une voiture autonome pour la faire sortir de son itinéraire.
+      Un <strong>filtre de Kalman</strong> fusionne les capteurs, et trois détecteurs, dont un réseau
+      <strong>LSTM</strong>, tentent de repérer l'attaque avant que la voiture ne soit trop loin.</p>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="simulateur" aria-selected="true">Simulateur</button>
+      <button role="tab" data-tab="explications" aria-selected="false">Comment ça marche</button>
+      <button role="tab" data-tab="resultats" aria-selected="false">Résultats</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- ================================================================== SIMULATEUR -->
+<section id="simulateur" class="tab-panel" role="tabpanel">
+  <div class="sim-layout">
+
+    <aside class="card controls">
+      <h2>Scénario</h2>
+
+      <div class="presets">
+        <span class="label">Scénarios prêts à l'emploi</span>
+        <button class="chip" data-preset="ramp">Dérive lente</button>
+        <button class="chip" data-preset="jump">Saut brutal</button>
+        <button class="chip" data-preset="staircase">Escalier</button>
+        <button class="chip" data-preset="none">Sans attaque</button>
+      </div>
+
+      <label class="field">Type d'attaque
+        <select id="attack">
+          <option value="ramp">Rampe : le décalage grandit en continu</option>
+          <option value="staircase">Escalier : petits sauts réguliers</option>
+          <option value="jump">Saut : décalage brutal d'un coup</option>
+          <option value="none">Aucune attaque (trajet normal)</option>
+        </select>
+      </label>
+
+      <div class="field range" data-for="start">
+        <span>Début de l'attaque <output id="start-v"></output></span>
+        <input id="start" type="range" min="30" max="80" step="1" value="40">
+      </div>
+      <div class="field range" data-for="jump" data-attack="jump">
+        <span>Taille du saut <output id="jump-v"></output></span>
+        <input id="jump" type="range" min="5" max="20" step="0.5" value="10">
+      </div>
+      <div class="field range" data-for="ramp" data-attack="ramp">
+        <span>Vitesse de dérive <output id="ramp-v"></output></span>
+        <input id="ramp" type="range" min="0.1" max="1" step="0.05" value="0.3">
+      </div>
+      <div class="field range" data-for="stepsize" data-attack="staircase">
+        <span>Hauteur d'une marche <output id="stepsize-v"></output></span>
+        <input id="stepsize" type="range" min="0.5" max="2" step="0.1" value="1">
+      </div>
+      <div class="field range" data-for="stepint" data-attack="staircase">
+        <span>Temps entre deux marches <output id="stepint-v"></output></span>
+        <input id="stepint" type="range" min="2" max="5" step="0.5" value="3">
+      </div>
+
+      <label class="field">Graine du bruit des capteurs
+        <span class="seed-row">
+          <input id="seed" type="number" min="0" max="99999" value="7">
+          <button id="dice" class="ghost" title="Tirer une graine au hasard" aria-label="Tirer une graine au hasard">🎲</button>
+        </span>
+      </label>
+
+      <label class="check">
+        <input id="fromest" type="checkbox" checked>
+        <span>La voiture se dirige d'après son <strong>estimation Kalman</strong>
+          <small>Décochez : elle se dirige d'après sa vraie position et l'attaque ne la dévie plus.</small></span>
+      </label>
+
+      <button id="run" class="primary">▶ Lancer la simulation</button>
+      <p class="note" id="thr-note"></p>
+    </aside>
+
+    <div class="sim-main">
+      <div class="kpis">
+        <div class="kpi"><span class="kpi-label">Temps</span><span class="kpi-value" id="k-time">–</span></div>
+        <div class="kpi"><span class="kpi-label">Décalage injecté dans le GPS</span><span class="kpi-value" id="k-offset">–</span></div>
+        <div class="kpi"><span class="kpi-label">Écart <em>réel</em> à l'itinéraire</span><span class="kpi-value" id="k-cte">–</span></div>
+        <div class="kpi"><span class="kpi-label">Écart entre croyance et réalité</span><span class="kpi-value" id="k-belief">–</span></div>
+      </div>
+
+      <div class="card player">
+        <button id="play" class="ghost wide" aria-label="Lecture">▶</button>
+        <input id="scrub" type="range" min="0" max="1" value="0" aria-label="Position dans le temps">
+        <select id="speed" aria-label="Vitesse de lecture">
+          <option value="5">×5</option>
+          <option value="10" selected>×10</option>
+          <option value="25">×25</option>
+        </select>
+        <button id="end" class="ghost" title="Aller à la fin">⏭</button>
+      </div>
+
+      <div class="maps">
+        <figure class="card">
+          <figcaption>Vue d'ensemble de l'itinéraire (échelle verticale agrandie)</figcaption>
+          <canvas id="map" height="230"></canvas>
+        </figure>
+        <figure class="card">
+          <figcaption>Zoom autour de la voiture (± 30 m, échelle réelle)</figcaption>
+          <canvas id="zoom" height="230"></canvas>
+        </figure>
+      </div>
+      <div class="legend" id="map-legend"></div>
+
+      <div class="card">
+        <h3>Les détecteurs</h3>
+        <table class="alarms">
+          <thead><tr><th>Détecteur</th><th>Ce qu'il surveille</th><th>Première alarme</th><th>Délai depuis le début de l'attaque</th><th>Écart réel à ce moment</th><th>Verdict</th></tr></thead>
+          <tbody id="alarm-body"></tbody>
+        </table>
+      </div>
+
+      <div class="charts">
+        <figure class="card">
+          <figcaption>Ce que l'attaquant injecte et ce que fait la voiture</figcaption>
+          <canvas id="dev" height="250"></canvas>
+        </figure>
+        <figure class="card">
+          <figcaption>Score de chaque détecteur (tirets : seuil d'alarme)</figcaption>
+          <canvas id="scores" height="250"></canvas>
+        </figure>
+      </div>
+
+      <div class="card">
+        <h3>Journal de la simulation</h3>
+        <ol class="events" id="events"></ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================== EXPLICATIONS -->
+<section id="explications" class="tab-panel prose" role="tabpanel" hidden>
+
+  <h2>1. Problématique</h2>
+  <p>Un véhicule autonome connaît sa position surtout grâce au GPS (plus généralement au GNSS). Or le signal GPS civil
+    n'est ni chiffré ni authentifié : un émetteur proche peut diffuser de faux signaux plus puissants que les vrais.
+    C'est le <strong>leurrage GPS</strong> (<em>GPS spoofing</em>). Si le décalage est introduit <em>progressivement</em>,
+    le véhicule corrige sans cesse sa trajectoire pour rejoindre une route qu'il croit avoir quittée et finit
+    réellement à côté de son itinéraire, sans qu'aucune mesure ne paraisse aberrante sur le moment.</p>
+  <p class="callout"><strong>Question :</strong> peut-on détecter cette dérive assez tôt, c'est-à-dire avant que la voiture ne soit
+    sortie de sa voie, en combinant un <strong>filtre de Kalman</strong> et un modèle de <strong>Deep Learning</strong> ?</p>
+
+  <h2>2. Objectifs</h2>
+  <ul>
+    <li>Simuler une voiture qui suit un itinéraire avec un GPS, un odomètre et un gyroscope bruités.</li>
+    <li>Injecter trois formes d'attaque sur le GPS : <strong>saut</strong>, <strong>rampe</strong> (dérive continue) et <strong>escalier</strong>.</li>
+    <li>Fusionner les capteurs par un <strong>filtre de Kalman étendu</strong> (EKF) et exploiter ses résidus pour détecter l'attaque.</li>
+    <li>Comparer, au <strong>même taux de fausses alarmes</strong> (5 % des trajets sains), deux tests classiques (NIS, CUSUM) et deux LSTM.</li>
+    <li>Tester deux hypothèses : <strong>(A)</strong> les résidus de Kalman sont une meilleure entrée pour un LSTM que les données brutes ;
+      <strong>(B)</strong> un LSTM repère une dérive lente plus tôt qu'un test classique.</li>
+  </ul>
+
+  <h2>3. Architecture</h2>
+  <p>À chaque pas de temps (0,1 s), les données traversent la chaîne suivante :</p>
+  <div class="pipeline" aria-label="Architecture du système">
+    <div class="box world"><b>Véhicule</b><span>modèle bicyclette, 10 m/s</span></div>
+    <div class="arrow">→</div>
+    <div class="box world"><b>Capteurs</b><span>GPS (σ = 1 m), odomètre, gyroscope</span></div>
+    <div class="arrow">→</div>
+    <div class="box attack"><b>Attaquant</b><span>décale le GPS perpendiculairement à la route</span></div>
+    <div class="arrow">→</div>
+    <div class="box kalman"><b>Filtre de Kalman (EKF)</b><span>position estimée + résidus ν, S, NIS</span></div>
+    <div class="arrow">→</div>
+    <div class="box detect"><b>Détecteurs</b><span>D1 NIS · D2 CUSUM · D4 LSTM</span></div>
+    <div class="arrow">→</div>
+    <div class="box detect"><b>Alarme</b><span>3 pas consécutifs au-dessus du seuil</span></div>
+  </div>
+  <p>La boucle se referme : le <strong>contrôleur</strong> (pure pursuit) braque d'après la position <em>estimée</em> par le filtre.
+    C'est précisément ce qui rend l'attaque efficace : tromper l'estimation, c'est tromper la conduite.</p>
+
+  <h2>4. Conception</h2>
+  <h3>Modèle de données</h3>
+  <p>Un trajet simulé est une suite de pas de temps. Pour chaque pas on enregistre l'état vrai (x, y, cap), les mesures,
+    l'estimation du filtre, ses résidus, le décalage injecté et l'<strong>étiquette</strong> (1 si l'attaque est active, sinon 0).
+    Le jeu de données compte <strong>450 trajets</strong> aux paramètres d'attaque tirés au hasard, découpés
+    <em>par trajet</em> (et non par pas de temps) en 70 % entraînement, 15 % validation et 15 % test.</p>
+  <h3>Modules</h3>
+  <table class="plain">
+    <thead><tr><th>Module (Python)</th><th>Rôle</th></tr></thead>
+    <tbody>
+      <tr><td><code>vehicle.py</code>, <code>route.py</code>, <code>controller.py</code></td><td>Voiture (modèle bicyclette), itinéraire sinusoïdal de 1,3 km, suivi par <em>pure pursuit</em></td></tr>
+      <tr><td><code>sensors.py</code>, <code>attacks.py</code></td><td>Mesures bruitées ; décalage de l'attaque (saut, rampe, escalier)</td></tr>
+      <tr><td><code>ekf.py</code></td><td>Filtre de Kalman étendu, état [x, y, cap, vitesse]</td></tr>
+      <tr><td><code>detectors.py</code>, <code>models.py</code></td><td>D1 (NIS), D2 (CUSUM) ; le LSTM de D3 et D4</td></tr>
+      <tr><td><code>dataset.py</code>, <code>train.py</code>, <code>metrics.py</code></td><td>Génération des trajets, entraînement, calibrage des seuils et métriques</td></tr>
+    </tbody>
+  </table>
+  <h3>Les quatre détecteurs</h3>
+  <table class="plain">
+    <thead><tr><th>Détecteur</th><th>Entrée</th><th>Principe</th></tr></thead>
+    <tbody>
+      <tr><td><span class="dot d1"></span><b>D1 NIS</b></td><td>résidus de Kalman</td><td>Teste chaque résidu isolément : NIS = νᵀ S⁻¹ ν suit une loi du χ² à 2 degrés de liberté quand tout va bien. Sans mémoire.</td></tr>
+      <tr><td><span class="dot d2"></span><b>D2 CUSUM</b></td><td>résidus de Kalman</td><td>Cumule les petits écarts des résidus normalisés ν/√S au fil du temps (tolérance κ = 0,2). Référence classique pour les dérives.</td></tr>
+      <tr><td><span class="dot d3"></span><b>D3 LSTM brut</b></td><td>capteurs bruts</td><td>LSTM (32 cellules) sur les mesures brutes, sans filtre de Kalman. Sert de point de comparaison pour l'hypothèse A ; non montré dans le simulateur.</td></tr>
+      <tr><td><span class="dot d4"></span><b>D4 LSTM résidus</b></td><td>résidus de Kalman</td><td>Le même LSTM, mais nourri des résidus normalisés et du NIS. Sa mémoire lui permet d'apprendre la « signature » d'une dérive.</td></tr>
+    </tbody>
+  </table>
+  <p>Tous les détecteurs produisent un score par pas de temps. Pour une comparaison équitable, chaque seuil est calibré sur
+    100 trajets sains indépendants pour que <strong>5 %</strong> d'entre eux déclenchent une fausse alarme, et une alarme
+    exige <strong>3 pas consécutifs</strong> au-dessus du seuil.</p>
+
+  <h2>5. Cas d'utilisation</h2>
+  <figure class="usecase">
+    <svg viewBox="0 0 760 300" role="img" aria-label="Diagramme des cas d'utilisation">
+      <g class="actor" transform="translate(60,95)"><circle cx="0" cy="0" r="12"/><line x1="0" y1="12" x2="0" y2="48"/><line x1="-20" y1="26" x2="20" y2="26"/><line x1="0" y1="48" x2="-16" y2="74"/><line x1="0" y1="48" x2="16" y2="74"/><text x="0" y="96">Utilisateur</text><text x="0" y="112" class="sub">(étudiant, évaluateur)</text></g>
+      <g class="actor" transform="translate(700,60)"><circle cx="0" cy="0" r="12"/><line x1="0" y1="12" x2="0" y2="48"/><line x1="-20" y1="26" x2="20" y2="26"/><line x1="0" y1="48" x2="-16" y2="74"/><line x1="0" y1="48" x2="16" y2="74"/><text x="0" y="96">Attaquant</text></g>
+      <g class="actor" transform="translate(700,190)"><rect x="-22" y="-10" width="44" height="22" rx="5"/><circle cx="-12" cy="16" r="5"/><circle cx="12" cy="16" r="5"/><text x="0" y="42">Véhicule</text><text x="0" y="58" class="sub">(EKF + détecteurs)</text></g>
+      <rect x="170" y="10" width="440" height="280" rx="12" class="system"/>
+      <text x="390" y="32" class="systitle">Simulateur de leurrage GPS</text>
+      <g class="uc"><ellipse cx="300" cy="70" rx="115" ry="20"/><text x="300" y="75">Choisir un scénario d'attaque</text></g>
+      <g class="uc"><ellipse cx="300" cy="125" rx="115" ry="20"/><text x="300" y="130">Lancer et rejouer la simulation</text></g>
+      <g class="uc"><ellipse cx="300" cy="180" rx="115" ry="20"/><text x="300" y="185">Consulter alarmes et métriques</text></g>
+      <g class="uc"><ellipse cx="300" cy="235" rx="115" ry="20"/><text x="300" y="240">Lire les explications</text></g>
+      <g class="uc"><ellipse cx="500" cy="80" rx="95" ry="20"/><text x="500" y="85">Falsifier le GPS</text></g>
+      <g class="uc"><ellipse cx="500" cy="170" rx="95" ry="20"/><text x="500" y="175">Estimer la position</text></g>
+      <g class="uc"><ellipse cx="500" cy="230" rx="95" ry="20"/><text x="500" y="235">Détecter et alerter</text></g>
+      <g class="links">
+        <line x1="82" y1="120" x2="185" y2="72"/><line x1="82" y1="122" x2="185" y2="125"/><line x1="82" y1="124" x2="185" y2="178"/><line x1="82" y1="126" x2="185" y2="232"/>
+        <line x1="678" y1="85" x2="595" y2="82"/><line x1="678" y1="190" x2="595" y2="172"/><line x1="678" y1="196" x2="595" y2="228"/>
+        <line x1="415" y1="125" x2="405" y2="80" class="dashed"/>
+      </g>
+      <text x="425" y="106" class="inc">«&nbsp;inclut&nbsp;»</text>
+    </svg>
+  </figure>
+
+  <h2>6. Organigramme : un pas de simulation</h2>
+  <ol class="flow">
+    <li><b>Commande :</b> le contrôleur calcule l'angle de braquage à partir de la position <em>estimée</em>.</li>
+    <li><b>Mouvement :</b> la voiture réelle avance de 0,1 s (modèle bicyclette).</li>
+    <li><b>Mesure :</b> GPS, odomètre et gyroscope lisent l'état réel, avec du bruit.</li>
+    <li class="hot"><b>Attaque :</b> si t ≥ début de l'attaque, le GPS est décalé de <i>d(t)</i> mètres vers la gauche de la route.</li>
+    <li><b>Kalman :</b> prédiction par le gyroscope et la vitesse, correction par le GPS puis l'odomètre → résidus ν, S, NIS.</li>
+    <li><b>Détection :</b> chaque détecteur met à jour son score ; 3 pas au-dessus du seuil → <b>alarme</b>.</li>
+    <li><b>Fin ?</b> Si la voiture n'est pas au bout de l'itinéraire, on recommence au pas 1.</li>
+  </ol>
+
+  <h2>7. Algorithmes</h2>
+  <div class="code-grid">
+<pre><code><span class="c">// Injection de l'attaque (attacks.py)</span>
+<b>fonction</b> decalage(t) :
+  <b>si</b> aucune attaque <b>ou</b> t &lt; t0 : <b>retourner</b> 0
+  Δ ← t − t0
+  <b>selon</b> le type :
+    saut     : <b>retourner</b> taille_saut
+    rampe    : <b>retourner</b> vitesse × Δ
+    escalier : <b>retourner</b> marche × (⌊Δ / intervalle⌋ + 1)
+
+<span class="c">// à chaque pas, sur la mesure GPS :</span>
+n ← normale gauche de la route au point réel
+gps ← gps + decalage(t) · n</code></pre>
+<pre><code><span class="c">// Détection (detectors.py, metrics.py)</span>
+EKF.prédire(gyro)
+ν, S ← EKF.corriger(gps)        <span class="c">// résidu et sa covariance</span>
+r ← ν / √diag(S)               <span class="c">// résidu normalisé</span>
+D1 ← νᵀ S⁻¹ ν                  <span class="c">// NIS</span>
+g⁺ ← max(0, g⁺ + r − κ)        <span class="c">// CUSUM, par axe</span>
+g⁻ ← max(0, g⁻ − r − κ)
+D2 ← max(g⁺, g⁻)
+D4 ← LSTM(normaliser(r, NIS))  <span class="c">// logit</span>
+<b>pour</b> chaque détecteur :
+  compteur ← (score &gt; seuil) ? compteur + 1 : 0
+  <b>si</b> compteur ≥ 3 : ALARME</code></pre>
+  </div>
+
+  <h2>8. Vue de test</h2>
+  <p>Scénarios de test : 68 trajets jamais vus pendant l'entraînement (11 sauts, 22 rampes, 17 escaliers, 18 trajets sains).
+    Métriques : <strong>taux de détection</strong>, <strong>délai médian de détection</strong>, <strong>écart réel</strong> de la voiture
+    à l'instant de l'alarme et <strong>taux de fausses alarmes</strong>. Les chiffres sont dans l'onglet
+    <a href="#resultats" data-goto="resultats">Résultats</a>.</p>
+
+  <h2>À propos de ce simulateur web</h2>
+  <p>La page exécute dans le navigateur un portage JavaScript du code Python du projet (mêmes équations, même filtre, même LSTM
+    avec les poids entraînés). Seul le générateur de bruit diffère de NumPy : une graine donnée ne reproduit donc pas exactement
+    le trajet Python, mais les seuils calibrés en Python restent valables. Le portage a été vérifié en lui fournissant le bruit
+    exact de NumPy : trajectoires, résidus et scores identiques à la précision machine.</p>
+</section>
+
+<!-- ================================================================== RESULTATS -->
+<section id="resultats" class="tab-panel prose" role="tabpanel" hidden>
+  <h2>Comparaison principale</h2>
+  <p>Trajets de test ; seuils réglés pour 5 % de fausses alarmes ; alarme après 3 pas consécutifs. Les LSTM ont été entraînés
+    10 fois (graines différentes) : on donne la médiane et l'étendue sur ces 10 entraînements.</p>
+  <div class="table-scroll">
+  <table class="plain results">
+    <thead><tr><th>Attaque</th><th>Détecteur</th><th>Délai médian</th><th>Étendue sur les graines</th><th>Détectées</th><th>Écart réel à l'alarme</th></tr></thead>
+    <tbody>
+      <tr class="grp"><td rowspan="4">Saut</td><td><span class="dot d1"></span>D1 NIS</td><td><b>0,2 s</b></td><td>–</td><td>100 %</td><td>0,3 m</td></tr>
+      <tr><td><span class="dot d2"></span>D2 CUSUM</td><td>0,3 s</td><td>–</td><td>100 %</td><td>0,3 m</td></tr>
+      <tr><td><span class="dot d3"></span>D3 LSTM (brut)</td><td>40,5 s</td><td>3,8 – 57,7 s</td><td>73 %</td><td>13,1 m</td></tr>
+      <tr><td><span class="dot d4"></span>D4 LSTM (résidus)</td><td>0,4 s</td><td>0,3 – 2,3 s</td><td>100 %</td><td>0,5 m</td></tr>
+      <tr class="grp"><td rowspan="4">Rampe</td><td><span class="dot d1"></span>D1 NIS</td><td>29,5 s</td><td>–</td><td>91 %</td><td>12,2 m</td></tr>
+      <tr><td><span class="dot d2"></span>D2 CUSUM</td><td>13,3 s</td><td>–</td><td>100 %</td><td>4,2 m</td></tr>
+      <tr><td><span class="dot d3"></span>D3 LSTM (brut)</td><td>76,2 s</td><td>65,0 – 82,0 s</td><td>47 %</td><td>33,1 m</td></tr>
+      <tr><td><span class="dot d4"></span>D4 LSTM (résidus)</td><td><b>11,6 s</b></td><td>10,2 – 20,0 s</td><td>100 %</td><td>3,9 m</td></tr>
+      <tr class="grp"><td rowspan="4">Escalier</td><td><span class="dot d1"></span>D1 NIS</td><td>25,3 s</td><td>–</td><td>94 %</td><td>10,5 m</td></tr>
+      <tr><td><span class="dot d2"></span>D2 CUSUM</td><td>13,7 s</td><td>–</td><td>100 %</td><td>4,9 m</td></tr>
+      <tr><td><span class="dot d3"></span>D3 LSTM (brut)</td><td>63,4 s</td><td>54,9 – 80,6 s</td><td>66 %</td><td>23,0 m</td></tr>
+      <tr><td><span class="dot d4"></span>D4 LSTM (résidus)</td><td><b>8,4 s</b></td><td>4,0 – 17,7 s</td><td>100 %</td><td>4,1 m</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="small">Taux de fausses alarmes mesuré sur les 18 trajets sains du jeu de test : D1 11 %, D2 6 %, D3 8 %, D4 8 %
+    (un seul trajet sur 18 représente déjà 5,6 points : ces écarts à la cible de 5 % restent dans la marge d'erreur).
+    Une attaque manquée compte comme détectée « à la fin du trajet », ce qui pèse sur le délai médian de D3.</p>
+
+  <figure class="card"><img src="web/img/final_comparison.png" alt="Délai médian de détection par type d'attaque et par détecteur, un point par graine d'entraînement pour les LSTM" loading="lazy">
+    <figcaption>Délai médian de détection par attaque ; un point par graine d'entraînement pour les LSTM.</figcaption></figure>
+
+  <h2>Ce qu'il faut retenir</h2>
+  <ul>
+    <li><b>Sauts :</b> tout le monde les voit en quelques dixièmes de seconde, sauf D3. Un test simple suffit.</li>
+    <li><b>Dérives (rampe, escalier) :</b> D1 réagit tard, car il ne regarde qu'un pas à la fois. D2 et D4 donnent l'alerte
+      quand la voiture s'est écartée d'environ 4 à 5 m. En médiane, D4 est plus rapide que CUSUM (11,6 s contre 13,3 s sur la
+      rampe, 8,4 s contre 13,7 s sur l'escalier) et 8 entraînements sur 10 le battent ; mais les 2 autres font nettement moins
+      bien (17 à 20 s). L'hypothèse B n'est donc vérifiée qu'<b>en partie</b> : le gain existe, mais il dépend de l'entraînement.</li>
+    <li><b>Hypothèse A, vérifiée nettement :</b> le même LSTM nourri de données brutes (D3) détecte moins de la moitié
+      des rampes, et tard. Le filtre de Kalman fait le travail de « mise en forme » : ses résidus sont centrés et
+      blanchis quand tout va bien, ce qui rend l'attaque visible.</li>
+  </ul>
+
+  <h2>Hypothèse A avec peu de données</h2>
+  <p>Délai médian (taux de détection) quand on n'utilise qu'une partie des trajets d'entraînement :</p>
+  <div class="table-scroll">
+  <table class="plain results">
+    <thead><tr><th>Données d'entraînement</th><th>Rampe D4</th><th>Rampe D3</th><th>Escalier D4</th><th>Escalier D3</th></tr></thead>
+    <tbody>
+      <tr><td>10 %</td><td>21,7 s (99 %)</td><td>69,2 s (29 %)</td><td>20,5 s (100 %)</td><td>47,8 s (51 %)</td></tr>
+      <tr><td>25 %</td><td>15,0 s (99 %)</td><td>67,5 s (44 %)</td><td>13,1 s (100 %)</td><td>58,6 s (51 %)</td></tr>
+      <tr><td>50 %</td><td>13,3 s (100 %)</td><td>66,2 s (50 %)</td><td>8,5 s (100 %)</td><td>57,8 s (69 %)</td></tr>
+      <tr><td>100 %</td><td>11,6 s (100 %)</td><td>76,2 s (47 %)</td><td>8,4 s (100 %)</td><td>63,4 s (66 %)</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Avec seulement 10 % des données (≈ 30 trajets), D4 détecte encore presque toutes les dérives ; D3 n'y arrive pas même avec
+    toutes les données.</p>
+  <figure class="card"><img src="web/img/step10_scarcity.png" alt="Délai médian de D3 et D4 en fonction de la part des données d'entraînement" loading="lazy">
+    <figcaption>Délai médian en fonction de la quantité de données d'entraînement (bande : min – max sur les graines).</figcaption></figure>
+
+  <h2>Limites</h2>
+  <ul>
+    <li>Tout est simulé : un seul itinéraire, une vitesse constante, des bruits gaussiens et des attaques synthétiques.</li>
+    <li>L'attaquant ne falsifie que la position GPS. Un attaquant plus habile pourrait adapter sa dérive aux résidus du filtre
+      (attaque « furtive ») ou falsifier aussi la vitesse GPS ; ces cas ne sont pas couverts.</li>
+    <li>Les détecteurs reposent sur la redondance des capteurs (gyroscope et odomètre non attaqués). Sans elle, une dérive lente
+      est indiscernable d'un vrai déplacement.</li>
+    <li>Le jeu de test est petit (68 trajets) : les taux de fausses alarmes sont estimés sur 18 trajets seulement.</li>
+  </ul>
+</section>
+</main>
+
+<footer class="wrap foot">
+  <p>Simulation exécutée entièrement dans le navigateur, sans serveur. Code source : dossier <code>src/gps_spoofing</code> (Python) et
+    <code>web/</code> (cette page).</p>
+</footer>
+
+<script src="web/model.js"></script>
+<script src="web/sim.js"></script>
+<script src="web/charts.js"></script>
+<script src="web/app.js"></script>
+</body>
+</html>

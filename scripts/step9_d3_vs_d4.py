@@ -21,7 +21,7 @@ D4_FILE = "results/step8_d4_seeds.json"  # produced by step 8
 SAVE = "results/step9_d3_seeds.json"
 
 if not os.path.exists(D4_FILE):
-    sys.exit(f"{D4_FILE} not found: run scripts/step8_multiseed.py first")
+    sys.exit(f"{D4_FILE} not found: run scripts/step8_multiseed_experiment.py first")
 
 exp = ExperimentConfig()
 tcfg = TrainConfig(features="x_raw")  # D3: raw sensor features only

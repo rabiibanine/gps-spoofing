@@ -6,11 +6,13 @@ import numpy as np
 class EKF:
     def __init__(self, x0, cfg):
         self.dt = cfg.dt
+        # GPS noise the filter ASSUMES (may differ from the true one, see step 3b)
+        r_std = cfg.ekf_gnss_std if cfg.ekf_gnss_std is not None else cfg.gnss_std
         self.x = np.array(x0, dtype=float)  # state estimate
         self.P = np.diag(
             [
-                cfg.gnss_std**2,
-                cfg.gnss_std**2,  # uncertainty
+                r_std**2,
+                r_std**2,  # uncertainty
                 0.05**2,
                 0.1**2,
             ]
@@ -23,7 +25,7 @@ class EKF:
                 cfg.q_speed**2,
             ]
         )
-        self.R_gnss = cfg.gnss_std**2 * np.eye(2)  # GPS noise
+        self.R_gnss = r_std**2 * np.eye(2)  # GPS noise
         self.R_speed = cfg.speed_std**2  # odometer noise
         self.H_gnss = np.array([[1.0, 0, 0, 0], [0, 1.0, 0, 0]])
 

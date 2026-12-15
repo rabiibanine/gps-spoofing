@@ -1,7 +1,7 @@
 [project]
 name = "gps-spoofing"
 version = "0.1.0"
-description = "Add your description here"
+description = "Détection du leurrage GPS d'un véhicule autonome : filtre de Kalman + LSTM"
 readme = "README.md"
 authors = [
     { name = "rabiibanine", email = "rbanine@gmail.com" }

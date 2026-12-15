@@ -15,7 +15,7 @@ import torch
 from gps_spoofing.config import Config
 from gps_spoofing.dataset import residual_features
 from gps_spoofing.detectors import score_cusum
-from gps_spoofing.metrics import first_alarm
+from gps_spoofing.metrics import attack_start_index, first_alarm
 from gps_spoofing.models import LSTMDetector
 from gps_spoofing.simulation import run_simulation
 from gps_spoofing.train import predict_logits
@@ -98,7 +98,7 @@ scores = {
     "D2 CUSUM": score_cusum(out, info["kappa"]),
     "D4 LSTM": predict_logits(model, {"x_res": x_res}, "x_res"),
 }
-start_idx = int(start / cfg.dt)
+start_idx = attack_start_index(t, start)
 
 alarms = {}  # name -> (index of first alarm, is it a false alarm?)
 for n in NAMES:

@@ -185,7 +185,7 @@ for typ in TYPES[1:]:
         )
 lines += [
     "",
-    "False alarm rate on the 18 clean test runs: "
+    f"False alarm rate on the {len(test_clean)} clean test runs: "
     + ", ".join(
         f"{n} {np.mean([r['false_alarm_rate'] for r in rows]):.0%}"
         for n, rows in [

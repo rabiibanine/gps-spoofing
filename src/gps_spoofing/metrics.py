@@ -31,6 +31,13 @@ def calibrate_threshold(
     return float(np.quantile(stats, 1.0 - target_fa))
 
 
+def attack_start_index(t: np.ndarray, attack_start: float) -> int:
+    """First step where the attack is active (same rule as the label: t >= attack_start).
+    int(attack_start / dt) would be one step too early whenever attack_start is not a
+    multiple of dt."""
+    return int(np.searchsorted(t, attack_start, side="left"))
+
+
 def evaluate(
     runs: list,
     scores: list,
@@ -40,9 +47,9 @@ def evaluate(
     k: int = 3,
 ) -> dict:
     """Detection rate, delay and true deviation at the first alarm, over attacked runs."""
-    start_idx = int(attack_start / dt)
     delays, devs, hits = [], [], 0
     for out, score in zip(runs, scores):
+        start_idx = attack_start_index(out["t"], attack_start)
         i = first_alarm(score, threshold, k, start=start_idx)
         remaining = out["t"][-1] - attack_start
         if i is None:
@@ -64,7 +71,7 @@ def evaluate_records(
     """Like `evaluate`, but each run has its own attack start (as in the dataset)."""
     delays, devs, hits = [], [], 0
     for rec, score in zip(records, scores):
-        start_idx = int(rec["attack_start"] / dt)
+        start_idx = attack_start_index(rec["t"], rec["attack_start"])
         i = first_alarm(score, threshold, k, start=start_idx)
         if i is None:
             delays.append(
