@@ -29,7 +29,7 @@
 
 \subsection{Positioning of the contribution and of the implementation}
 
-The survey delivers the taxonomy, the comparative study and the identification of a gap: \emph{no work in the corpus evaluates, in a reproducible way and against a gradual route deviation, a detector that combines the residuals of a Kalman filter with a recurrent network, reporting both the F1 and the detection delay.} The second part of the project, a \textbf{simulator}, aims to fill this gap on a controlled case, without claiming validity on a real road. Figure~\ref{fig:simulateur} presents the envisaged architecture; its detailed design (data model, diagrams, algorithms) will be the subject of the implementation guide.
+The survey delivers the taxonomy, the comparative study and the identification of a gap: \emph{no work in the corpus evaluates, in a reproducible way and against a gradual route deviation, a detector that combines the residuals of a Kalman filter with a recurrent network, reporting the detection delay at a fixed false-alarm rate.} The second part of the project, a \textbf{simulator}, addresses this gap on a controlled case, without claiming validity on a real road. Figure~\ref{fig:simulateur} presents its architecture; its detailed design (data model, diagrams, algorithms) is given in the implementation guide.
 
 \begin{figure}[t]
 \centering
@@ -42,11 +42,11 @@ The survey delivers the taxonomy, the comparative study and the identification o
 ]
 \node[blk] (veh) {Simulated vehicle\\(bicycle model,\\route)};
 \node[blk,right=of veh] (gnss) {Noisy GNSS and IMU measurements};
-\node[atk,right=of gnss] (inj) {Attack injector\\(jump, ramp, staircase, diverted trajectory)};
-\node[det,below=8mm of gnss] (ekf) {EKF\\(residuals $\boldsymbol{\nu}_k$, NIS)};
+\node[atk,right=of gnss] (inj) {Attack injector\\(jump, ramp, staircase)};
+\node[det,below=8mm of gnss] (ekf) {EKF\\(residuals $\symbfit{\nu}_k$, NIS)};
 \node[det,right=of ekf,text width=3.4cm] (nn) {Detectors D1--D4\\(NIS, CUSUM, LSTM on raw data, LSTM on residuals)};
-\node[blk,right=of nn] (dec) {Decision\\(threshold, alert, stop)};
-\node[blk,below=8mm of nn] (viz) {Visualisation and metrics\\(F1, FPR, $T_{\mathrm{det}}$)};
+\node[blk,right=of nn] (dec) {Decision\\(threshold, alarm)};
+\node[blk,below=8mm of nn] (viz) {Visualisation and metrics\\(detection rate, $T_{\mathrm{det}}$,\\false alarms, deviation)};
 \draw[arr] (veh) -- (gnss);
 \draw[arr] (gnss) -- (inj);
 \draw[arr] (inj.south) |- ($(ekf.north)+(0,3mm)$) -- (ekf.north);
