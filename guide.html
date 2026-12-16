@@ -17,6 +17,7 @@
     <nav class="links" aria-label="Pages du site">
       <a href="index.html">Accueil</a>
       <a href="simulation.html">Simulateur</a>
+      <a href="videos.html">Vidéos</a>
       <a href="article.html">Article</a>
       <a href="guide.html" aria-current="page">Guide</a>
     </nav>
@@ -331,6 +332,9 @@ uv run python scripts/step12_export_web.py          <span class="c"># met à jou
     avec les poids entraînés). Seul le générateur de bruit diffère de NumPy : une graine donnée ne reproduit donc pas exactement
     le trajet Python, mais les seuils calibrés en Python restent valables. Le portage a été vérifié en lui fournissant le bruit
     exact de NumPy : trajectoires, résidus et scores identiques à la précision machine.</p>
+  <p>L'attaque se règle pas à pas (type, paramètres, voiture et bruit, lancement) ou en mode rapide. En lecture guidée, la
+    lecture s'arrête à chaque événement (début de l'attaque, sortie de voie, alarme) et explique pourquoi le détecteur a réagi
+    à ce moment. La page <a href="videos.html">Vidéos</a> montre six cas enregistrés de cette façon.</p>
   </div>
 </main>
 

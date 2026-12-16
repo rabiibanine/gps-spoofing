@@ -17,6 +17,7 @@
     <nav class="links" aria-label="Pages du site">
       <a href="index.html">Accueil</a>
       <a href="simulation.html" aria-current="page">Simulateur</a>
+      <a href="videos.html">Vidéos</a>
       <a href="article.html">Article</a>
       <a href="guide.html">Guide</a>
     </nav>
@@ -40,10 +41,23 @@
 <section id="simulateur">
   <div class="sim-layout">
 
-    <aside class="card controls">
-      <h2>Scénario</h2>
+    <aside class="card controls mode-steps" id="controls">
+      <div class="ctl-head">
+        <h2>Scénario</h2>
+        <div class="mode-switch" role="group" aria-label="Mode de réglage">
+          <button type="button" data-mode="steps" aria-pressed="true">Pas à pas</button>
+          <button type="button" data-mode="quick" aria-pressed="false">Rapide</button>
+        </div>
+      </div>
 
-      <div class="presets">
+      <ol class="stepper" aria-label="Étapes">
+        <li><button type="button" data-goto-step="1"><span>1</span>Attaque</button></li>
+        <li><button type="button" data-goto-step="2"><span>2</span>Réglages</button></li>
+        <li><button type="button" data-goto-step="3"><span>3</span>Conduite</button></li>
+        <li><button type="button" data-goto-step="4"><span>4</span>Lancer</button></li>
+      </ol>
+
+      <div class="presets quick-only">
         <span class="label">Scénarios prêts à l'emploi</span>
         <button class="chip" data-preset="ramp">Dérive lente</button>
         <button class="chip" data-preset="jump">Saut brutal</button>
@@ -51,54 +65,97 @@
         <button class="chip" data-preset="none">Sans attaque</button>
       </div>
 
-      <label class="field">Type d'attaque
-        <select id="attack">
-          <option value="ramp">Rampe : le décalage grandit en continu</option>
-          <option value="staircase">Escalier : petits sauts réguliers</option>
-          <option value="jump">Saut : décalage brutal d'un coup</option>
-          <option value="none">Aucune attaque (trajet normal)</option>
-        </select>
-      </label>
+      <section class="wstep" data-step="1">
+        <h3 class="step-title">1. Quelle attaque ?</h3>
+        <p class="help steps-only">L'attaquant ajoute un décalage à la position GPS, perpendiculairement à la route.
+          Ce qui change d'une attaque à l'autre, c'est la façon dont ce décalage grandit avec le temps.</p>
+        <input type="hidden" id="attack" value="ramp">
+        <div class="attack-cards" role="radiogroup" aria-label="Type d'attaque">
+          <button type="button" class="acard" role="radio" data-attack-value="ramp" aria-checked="true">
+            <svg viewBox="0 0 60 30" aria-hidden="true"><path class="ax" d="M2 28H58"/><path d="M2 26H22L58 4"/></svg>
+            <b>Rampe</b><small>le décalage grandit en continu, sans à-coup</small></button>
+          <button type="button" class="acard" role="radio" data-attack-value="staircase" aria-checked="false">
+            <svg viewBox="0 0 60 30" aria-hidden="true"><path class="ax" d="M2 28H58"/><path d="M2 26H22V22H31V17H40V12H49V7H58"/></svg>
+            <b>Escalier</b><small>petits sauts réguliers, chacun trop faible pour alerter</small></button>
+          <button type="button" class="acard" role="radio" data-attack-value="jump" aria-checked="false">
+            <svg viewBox="0 0 60 30" aria-hidden="true"><path class="ax" d="M2 28H58"/><path d="M2 26H22V6H58"/></svg>
+            <b>Saut</b><small>décalage brutal, d'un coup</small></button>
+          <button type="button" class="acard" role="radio" data-attack-value="none" aria-checked="false">
+            <svg viewBox="0 0 60 30" aria-hidden="true"><path class="ax" d="M2 28H58"/><path d="M2 26H58"/></svg>
+            <b>Aucune</b><small>trajet normal, pour vérifier les fausses alarmes</small></button>
+        </div>
+      </section>
 
-      <div class="field range" data-for="start">
-        <span>Début de l'attaque <output id="start-v"></output></span>
-        <input id="start" type="range" min="30" max="80" step="1" value="40">
-      </div>
-      <div class="field range" data-for="jump" data-attack="jump">
-        <span>Taille du saut <output id="jump-v"></output></span>
-        <input id="jump" type="range" min="5" max="20" step="0.5" value="10">
-      </div>
-      <div class="field range" data-for="ramp" data-attack="ramp">
-        <span>Vitesse de dérive <output id="ramp-v"></output></span>
-        <input id="ramp" type="range" min="0.1" max="1" step="0.05" value="0.3">
-      </div>
-      <div class="field range" data-for="stepsize" data-attack="staircase">
-        <span>Hauteur d'une marche <output id="stepsize-v"></output></span>
-        <input id="stepsize" type="range" min="0.5" max="2" step="0.1" value="1">
-      </div>
-      <div class="field range" data-for="stepint" data-attack="staircase">
-        <span>Temps entre deux marches <output id="stepint-v"></output></span>
-        <input id="stepint" type="range" min="2" max="5" step="0.5" value="3">
-      </div>
+      <section class="wstep" data-step="2">
+        <h3 class="step-title">2. Réglages de l'attaque</h3>
+        <p class="help none-note" data-attack="none">Sans attaque, il n'y a rien à régler : passez à l'étape suivante.</p>
+        <div class="field range" data-for="start">
+          <span>Début de l'attaque <output id="start-v"></output></span>
+          <input id="start" type="range" min="30" max="80" step="1" value="40">
+          <small class="help steps-only">Instant où l'attaquant commence. Avant, tout est normal.</small>
+        </div>
+        <div class="field range" data-for="jump" data-attack="jump">
+          <span>Taille du saut <output id="jump-v"></output></span>
+          <input id="jump" type="range" min="5" max="20" step="0.5" value="10">
+          <small class="help steps-only">Le GPS est décalé d'un coup de cette distance. Facile à repérer : la mesure « saute ».</small>
+        </div>
+        <div class="field range" data-for="ramp" data-attack="ramp">
+          <span>Vitesse de dérive <output id="ramp-v"></output></span>
+          <input id="ramp" type="range" min="0.1" max="1" step="0.05" value="0.3">
+          <small class="help steps-only">De combien le décalage grandit chaque seconde. Plus c'est lent, plus c'est discret… et plus c'est dur à détecter.</small>
+        </div>
+        <div class="field range" data-for="stepsize" data-attack="staircase">
+          <span>Hauteur d'une marche <output id="stepsize-v"></output></span>
+          <input id="stepsize" type="range" min="0.5" max="2" step="0.1" value="1">
+          <small class="help steps-only">Chaque petit saut, à comparer au bruit du GPS (1 m).</small>
+        </div>
+        <div class="field range" data-for="stepint" data-attack="staircase">
+          <span>Temps entre deux marches <output id="stepint-v"></output></span>
+          <input id="stepint" type="range" min="2" max="5" step="0.5" value="3">
+          <small class="help steps-only">Le filtre de Kalman a le temps de « s'habituer » à chaque marche avant la suivante.</small>
+        </div>
+      </section>
 
-      <label class="field">Graine du bruit des capteurs
-        <span class="seed-row">
-          <input id="seed" type="number" min="0" max="99999" value="7">
-          <button id="dice" class="ghost" title="Tirer une graine au hasard" aria-label="Tirer une graine au hasard">🎲</button>
-        </span>
-      </label>
+      <section class="wstep" data-step="3">
+        <h3 class="step-title">3. Conduite et bruit</h3>
+        <label class="check">
+          <input id="fromest" type="checkbox" checked>
+          <span>La voiture se dirige d'après son <strong>estimation Kalman</strong>
+            <small>Comme une vraie voiture autonome. Décochez : elle se dirige d'après sa vraie position, et l'attaque
+              trompe l'estimation sans dévier la voiture.</small></span>
+        </label>
+        <label class="field">Graine du bruit des capteurs
+          <span class="seed-row">
+            <input id="seed" type="number" min="0" max="99999" value="7">
+            <button type="button" id="dice" class="ghost" title="Tirer une graine au hasard" aria-label="Tirer une graine au hasard">🎲</button>
+          </span>
+          <small class="help steps-only">Même graine = même bruit = même trajet. Changez-la pour voir un autre tirage du hasard.</small>
+        </label>
+      </section>
 
-      <label class="check">
-        <input id="fromest" type="checkbox" checked>
-        <span>La voiture se dirige d'après son <strong>estimation Kalman</strong>
-          <small>Décochez : elle se dirige d'après sa vraie position et l'attaque ne la dévie plus.</small></span>
-      </label>
+      <section class="wstep" data-step="4">
+        <h3 class="step-title steps-only">4. Récapitulatif</h3>
+        <p class="recap steps-only" id="recap"></p>
+        <label class="check">
+          <input id="guided" type="checkbox" checked>
+          <span>Pause aux moments clés
+            <small>La lecture s'arrête au début de l'attaque, à la sortie de voie et à chaque alarme, avec une explication.</small></span>
+        </label>
+        <button type="button" id="run" class="primary">▶ Lancer la simulation</button>
+        <p class="note" id="thr-note"></p>
+      </section>
 
-      <button id="run" class="primary">▶ Lancer la simulation</button>
-      <p class="note" id="thr-note"></p>
+      <div class="wnav steps-only">
+        <button type="button" id="prev" class="ghost">← Retour</button>
+        <button type="button" id="next" class="primary">Suivant →</button>
+      </div>
     </aside>
 
     <div class="sim-main">
+      <div class="guide-callout" id="callout" hidden>
+        <div class="gc-body"><span class="gc-time" id="gc-time"></span><div id="gc-text"></div></div>
+        <div class="gc-actions"><button type="button" id="gc-skip" class="ghost">Sans pauses</button><button type="button" id="gc-next" class="primary">Continuer ▶</button></div>
+      </div>
       <div class="kpis">
         <div class="kpi"><span class="kpi-label">Temps</span><span class="kpi-value" id="k-time">–</span></div>
         <div class="kpi"><span class="kpi-label">Décalage injecté dans le GPS</span><span class="kpi-value" id="k-offset">–</span></div>

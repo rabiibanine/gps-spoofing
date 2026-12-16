@@ -1,0 +1,56 @@
+{
+ "sans-attaque": {
+  "seconds": 23,
+  "delays": {
+   "D1 NIS": null,
+   "D2 CUSUM": null,
+   "D4 LSTM": null
+  },
+  "end": "Aucun détecteur ne s'est déclenché : leurs seuils sont réglés pour ne se tromper que sur environ 5 % des trajets sains."
+ },
+ "saut": {
+  "seconds": 52,
+  "delays": {
+   "D1 NIS": 0.20000000000000284,
+   "D2 CUSUM": 0.30000000000000426,
+   "D4 LSTM": 0.4000000000000057
+  },
+  "end": "Un saut se voit tout de suite : tous les détecteurs alertent en moins d'une seconde (D1 NIS 0,2 s, D2 CUSUM 0,3 s, D4 LSTM 0,4 s), avant que la voiture n'ait eu le temps de dévier."
+ },
+ "rampe": {
+  "seconds": 52,
+  "delays": {
+   "D1 NIS": 36.10000000000001,
+   "D2 CUSUM": 12.5,
+   "D4 LSTM": 12.600000000000001
+  },
+  "end": "Sur une dérive, le NIS, sans mémoire, réagit tard. CUSUM et le LSTM donnent l'alerte bien avant (D2 CUSUM 12,5 s, D4 LSTM 12,6 s, D1 NIS 36,1 s)."
+ },
+ "escalier": {
+  "seconds": 52,
+  "delays": {
+   "D1 NIS": 34,
+   "D2 CUSUM": 11.900000000000006,
+   "D4 LSTM": 8.5
+  },
+  "end": "Sur l'escalier, le LSTM sur les résidus alerte le premier (D4 LSTM 8,5 s, D2 CUSUM 11,9 s, D1 NIS 34,0 s) : sa mémoire reconnaît l'accumulation des marches."
+ },
+ "derive-tres-lente": {
+  "seconds": 52,
+  "delays": {
+   "D1 NIS": 78.80000000000001,
+   "D2 CUSUM": 33.900000000000006,
+   "D4 LSTM": 34.60000000000001
+  },
+  "end": "Plus la dérive est lente, plus elle est discrète : les détections arrivent tard (D2 CUSUM 33,9 s, D4 LSTM 34,6 s, D1 NIS 78,8 s). C'est la limite de l'approche."
+ },
+ "conduite-vraie-position": {
+  "seconds": 45,
+  "delays": {
+   "D1 NIS": 36.10000000000001,
+   "D2 CUSUM": 12.400000000000006,
+   "D4 LSTM": 12.400000000000006
+  },
+  "end": "Les détecteurs voient l'attaque (D2 CUSUM 12,4 s, D4 LSTM 12,4 s, D1 NIS 36,1 s), mais la voiture reste sur sa route : c'est la boucle fermée, braquer d'après l'estimation, qui rend l'attaque dangereuse."
+ }
+}
