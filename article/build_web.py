@@ -122,6 +122,8 @@ def latex_for_pandoc(figures: dict) -> str:
             lambda m: " & " + m.group(1) + " & ",
             t,
         )
+        # bold Greek letters: \symbfit (unicode-math) for the PDF, \boldsymbol for pandoc
+        t = t.replace("\\symbfit", "\\boldsymbol")
         # pandoc eats the first number of a cell in columns declared >{...}p{...}
         t = re.sub(r">\{\\raggedright\\arraybackslash\}", "", t)
         out.append(t)

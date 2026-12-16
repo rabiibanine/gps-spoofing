@@ -249,20 +249,20 @@ D4 ← LSTM(normaliser(r, NIS))  <span class="c">// logit</span>
     <tbody>
       <tr class="grp"><td rowspan="4">Saut</td><td><span class="dot d1"></span>D1 NIS</td><td><b>0,2 s</b></td><td>–</td><td>100 %</td><td>0,3 m</td></tr>
       <tr><td><span class="dot d2"></span>D2 CUSUM</td><td>0,3 s</td><td>–</td><td>100 %</td><td>0,3 m</td></tr>
-      <tr><td><span class="dot d3"></span>D3 LSTM (brut)</td><td>40,5 s</td><td>3,8 – 57,7 s</td><td>73 %</td><td>13,1 m</td></tr>
-      <tr><td><span class="dot d4"></span>D4 LSTM (résidus)</td><td>0,4 s</td><td>0,3 – 2,3 s</td><td>100 %</td><td>0,5 m</td></tr>
+      <tr><td><span class="dot d3"></span>D3 LSTM (brut)</td><td>38,8 s</td><td>4,1 – 56,2 s</td><td>77 %</td><td>12,6 m</td></tr>
+      <tr><td><span class="dot d4"></span>D4 LSTM (résidus)</td><td>0,3 s</td><td>0,3 – 0,5 s</td><td>100 %</td><td>0,4 m</td></tr>
       <tr class="grp"><td rowspan="4">Rampe</td><td><span class="dot d1"></span>D1 NIS</td><td>29,5 s</td><td>–</td><td>91 %</td><td>12,2 m</td></tr>
       <tr><td><span class="dot d2"></span>D2 CUSUM</td><td>13,3 s</td><td>–</td><td>100 %</td><td>4,2 m</td></tr>
-      <tr><td><span class="dot d3"></span>D3 LSTM (brut)</td><td>76,2 s</td><td>65,0 – 82,0 s</td><td>47 %</td><td>33,1 m</td></tr>
-      <tr><td><span class="dot d4"></span>D4 LSTM (résidus)</td><td><b>11,6 s</b></td><td>10,2 – 20,0 s</td><td>100 %</td><td>3,9 m</td></tr>
+      <tr><td><span class="dot d3"></span>D3 LSTM (brut)</td><td>75,8 s</td><td>35,7 – 81,4 s</td><td>53 %</td><td>30,5 m</td></tr>
+      <tr><td><span class="dot d4"></span>D4 LSTM (résidus)</td><td><b>12,4 s</b></td><td>9,6 – 14,3 s</td><td>100 %</td><td>4,0 m</td></tr>
       <tr class="grp"><td rowspan="4">Escalier</td><td><span class="dot d1"></span>D1 NIS</td><td>25,3 s</td><td>–</td><td>94 %</td><td>10,5 m</td></tr>
       <tr><td><span class="dot d2"></span>D2 CUSUM</td><td>13,7 s</td><td>–</td><td>100 %</td><td>4,9 m</td></tr>
-      <tr><td><span class="dot d3"></span>D3 LSTM (brut)</td><td>63,4 s</td><td>54,9 – 80,6 s</td><td>66 %</td><td>23,0 m</td></tr>
-      <tr><td><span class="dot d4"></span>D4 LSTM (résidus)</td><td><b>8,4 s</b></td><td>4,0 – 17,7 s</td><td>100 %</td><td>4,1 m</td></tr>
+      <tr><td><span class="dot d3"></span>D3 LSTM (brut)</td><td>62,6 s</td><td>18,2 – 82,2 s</td><td>68 %</td><td>21,8 m</td></tr>
+      <tr><td><span class="dot d4"></span>D4 LSTM (résidus)</td><td><b>8,2 s</b></td><td>5,2 – 9,0 s</td><td>100 %</td><td>4,0 m</td></tr>
     </tbody>
   </table>
   </div>
-  <p class="small">Taux de fausses alarmes mesuré sur les 18 trajets sains du jeu de test : D1 11 %, D2 6 %, D3 8 %, D4 8 %
+  <p class="small">Taux de fausses alarmes mesuré sur les 18 trajets sains du jeu de test : D1 11 %, D2 6 %, D3 11 %, D4 9 % (moyenne sur les graines)
     (un seul trajet sur 18 représente déjà 5,6 points : ces écarts à la cible de 5 % restent dans la marge d'erreur).
     Une attaque manquée compte comme détectée « à la fin du trajet », ce qui pèse sur le délai médian de D3.</p>
 
@@ -273,11 +273,12 @@ D4 ← LSTM(normaliser(r, NIS))  <span class="c">// logit</span>
   <ul>
     <li><b>Sauts :</b> tout le monde les voit en quelques dixièmes de seconde, sauf D3. Un test simple suffit.</li>
     <li><b>Dérives (rampe, escalier) :</b> D1 réagit tard, car il ne regarde qu'un pas à la fois. D2 et D4 donnent l'alerte
-      quand la voiture s'est écartée d'environ 4 à 5 m. En médiane, D4 est plus rapide que CUSUM (11,6 s contre 13,3 s sur la
-      rampe, 8,4 s contre 13,7 s sur l'escalier) et 8 entraînements sur 10 le battent ; mais les 2 autres font nettement moins
-      bien (17 à 20 s). L'hypothèse B n'est donc vérifiée qu'<b>en partie</b> : le gain existe, mais il dépend de l'entraînement.</li>
-    <li><b>Hypothèse A, vérifiée nettement :</b> le même LSTM nourri de données brutes (D3) détecte moins de la moitié
-      des rampes, et tard. Le filtre de Kalman fait le travail de « mise en forme » : ses résidus sont centrés et
+      quand la voiture s'est écartée d'environ 4 à 5 m. Sur l'<b>escalier</b>, D4 est nettement plus rapide que CUSUM
+      (8,2 s contre 13,7 s) et ses 10 entraînements le battent tous (le pire : 9,0 s). Sur la <b>rampe</b>, D4 et CUSUM
+      sont à égalité (12,4 s contre 13,3 s ; 8 entraînements sur 10 font mieux, mais l'étendue 9,6 – 14,3 s englobe CUSUM).
+      L'hypothèse B n'est donc vérifiée qu'<b>en partie</b>.</li>
+    <li><b>Hypothèse A, vérifiée nettement :</b> le même LSTM nourri de données brutes (D3) ne détecte qu'environ
+      la moitié des rampes, et tard ; même le pire entraînement de D4 sur la rampe (14,3 s) bat le meilleur de D3 (35,7 s). Le filtre de Kalman fait le travail de « mise en forme » : ses résidus sont centrés et
       blanchis quand tout va bien, ce qui rend l'attaque visible.</li>
   </ul>
 
@@ -287,15 +288,17 @@ D4 ← LSTM(normaliser(r, NIS))  <span class="c">// logit</span>
   <table class="plain results">
     <thead><tr><th>Données d'entraînement</th><th>Rampe D4</th><th>Rampe D3</th><th>Escalier D4</th><th>Escalier D3</th></tr></thead>
     <tbody>
-      <tr><td>10 %</td><td>21,7 s (99 %)</td><td>69,2 s (29 %)</td><td>20,5 s (100 %)</td><td>47,8 s (51 %)</td></tr>
-      <tr><td>25 %</td><td>15,0 s (99 %)</td><td>67,5 s (44 %)</td><td>13,1 s (100 %)</td><td>58,6 s (51 %)</td></tr>
-      <tr><td>50 %</td><td>13,3 s (100 %)</td><td>66,2 s (50 %)</td><td>8,5 s (100 %)</td><td>57,8 s (69 %)</td></tr>
-      <tr><td>100 %</td><td>11,6 s (100 %)</td><td>76,2 s (47 %)</td><td>8,4 s (100 %)</td><td>63,4 s (66 %)</td></tr>
+      <tr><td>10 %</td><td>19,8 s (99 %)</td><td>73,1 s (37 %)</td><td>17,8 s (100 %)</td><td>46,0 s (62 %)</td></tr>
+      <tr><td>25 %</td><td>15,1 s (99 %)</td><td>81,3 s (24 %)</td><td>14,2 s (100 %)</td><td>77,3 s (38 %)</td></tr>
+      <tr><td>50 %</td><td>15,1 s (100 %)</td><td>76,5 s (36 %)</td><td>14,6 s (100 %)</td><td>60,2 s (65 %)</td></tr>
+      <tr><td>100 %</td><td>12,4 s (100 %)</td><td>75,8 s (53 %)</td><td>8,2 s (100 %)</td><td>62,6 s (68 %)</td></tr>
     </tbody>
   </table>
   </div>
-  <p>Avec seulement 10 % des données (≈ 30 trajets), D4 détecte encore presque toutes les dérives ; D3 n'y arrive pas même avec
-    toutes les données.</p>
+  <p>Avec seulement 10 % des données (31 trajets), D4 détecte encore presque toutes les dérives, et plus vite que D3 avec
+    toutes les données. En revanche, avec moins que la totalité des données, D4 ne rattrape plus CUSUM (15,1 s contre 13,3 s
+    sur la rampe avec la moitié des données) : son avantage sur les tests classiques demande des données.
+    Chaque proportion est entraînée sur 5 graines ; médiane sur ces graines.</p>
   <figure class="card"><img src="web/img/step10_scarcity.png" alt="Délai médian de D3 et D4 en fonction de la part des données d'entraînement" loading="lazy">
     <figcaption>Délai médian en fonction de la quantité de données d'entraînement (bande : min – max sur les graines).</figcaption></figure>
 

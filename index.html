@@ -122,7 +122,10 @@
     <p class="section-intro">Sur des trajets de test jamais vus pendant l'entraînement, au même taux de fausses alarmes.
       Délais médians ; détail et limites dans la <a href="guide.html#resultats">vue de test du guide</a>.</p>
     <div class="stats">
-      <!--STATS-->
+      <div class="stat d4"><b>8,2 s</b><span>délai médian de D4 sur l'escalier, contre 13,7 s pour CUSUM et 25,3 s pour le test du NIS</span></div>
+      <div class="stat d4"><b>12,4 s</b><span>sur la rampe : D4 fait jeu égal avec CUSUM (13,3 s), le NIS met 29,5 s</span></div>
+      <div class="stat d4"><b>100 %</b><span>des dérives détectées par D4 ; le même LSTM sur données brutes (D3) n'en voit que 53 à 68 %</span></div>
+      <div class="stat d4"><b>≈ 4 m</b><span>écart réel de la voiture quand D4 donne l'alerte sur une dérive, contre 10 à 12 m pour le NIS</span></div>
     </div>
   </div>
 </section>

@@ -44,7 +44,7 @@ The vehicle is also a \emph{connected object}: GNSS receiver, CAN bus, gateways,
 
 \paragraph{Requirements for a successful attack.} Tippenhauer \emph{et al.} analysed the requirements an attack must meet to succeed, which identifies the physical constraints (code and phase alignment, relative power) that weigh on the attacker \cite{tip11}. The survey by Schmidt \emph{et al.} likewise describes the threat scenarios against the most-cited targets, then assesses the practical obstacles to carrying them out in the field and the effectiveness of defences \cite{sch16}.
 
-\paragraph{Vulnerabilities specific to the road vehicle.} Three features deserve emphasis. First, the road imposes \emph{physical constraints} (road shape, admissible speeds): a naive spoofing attack would produce impossible instructions, which would make it detectable; Zeng \emph{et al.} get around this by slightly shifting the position so that the falsified route follows the shape of real roads \cite{zen18}. Second, \emph{multi-sensor fusion}, often presented as a safeguard, can exhibit a dynamic ``take-over'' effect: the algorithm ends up following the corrupted GPS measurement instead of the other sensors \cite{she20}. Finally, the literature notes that gradual attacks, which add up small errors below the detection thresholds, remain poorly handled by methods that judge each measurement in isolation \cite{moh25}.
+\paragraph{Vulnerabilities specific to the road vehicle.} Three features deserve emphasis. First, the road imposes \emph{physical constraints} (road shape, admissible speeds): a naive spoofing attack would produce impossible instructions, which would make it detectable; Zeng \emph{et al.} get around this by slightly shifting the position so that the falsified route follows the shape of real roads \cite{zen18}, and Narain \emph{et al.} showed that GPS/INS-based on-road tracking can be misled in the same way, by choosing a falsified route whose shape remains consistent with the inertial measurements \cite{nar19}. Second, \emph{multi-sensor fusion}, often presented as a safeguard, can exhibit a dynamic ``take-over'' effect: the algorithm ends up following the corrupted GPS measurement instead of the other sensors \cite{she20}. Finally, the literature notes that gradual attacks, which add up small errors below the detection thresholds, remain poorly handled by methods that judge each measurement in isolation \cite{moh25}.
 
 \subsection{Cybersecurity notions used: CIA and IDS/IPS}
 
@@ -66,15 +66,15 @@ a prediction step followed by an update step are written
 \begin{align}
 \hat{\mathbf{x}}_{k|k-1} &= \mathbf{F}\hat{\mathbf{x}}_{k-1|k-1}, &
 \mathbf{P}_{k|k-1} &= \mathbf{F}\mathbf{P}_{k-1|k-1}\mathbf{F}^{\top}+\mathbf{Q}, \label{eq:pred}\\
-\boldsymbol{\nu}_k &= \mathbf{z}_k-\mathbf{H}\hat{\mathbf{x}}_{k|k-1}, &
+\symbfit{\nu}_k &= \mathbf{z}_k-\mathbf{H}\hat{\mathbf{x}}_{k|k-1}, &
 \mathbf{S}_k &= \mathbf{H}\mathbf{P}_{k|k-1}\mathbf{H}^{\top}+\mathbf{R}, \label{eq:innov}\\
 \mathbf{K}_k &= \mathbf{P}_{k|k-1}\mathbf{H}^{\top}\mathbf{S}_k^{-1}, &
-\hat{\mathbf{x}}_{k|k} &= \hat{\mathbf{x}}_{k|k-1}+\mathbf{K}_k\boldsymbol{\nu}_k, \label{eq:gain}\\
+\hat{\mathbf{x}}_{k|k} &= \hat{\mathbf{x}}_{k|k-1}+\mathbf{K}_k\symbfit{\nu}_k, \label{eq:gain}\\
 \mathbf{P}_{k|k} &= (\mathbf{I}-\mathbf{K}_k\mathbf{H})\mathbf{P}_{k|k-1}. \nonumber
 \end{align}
-The vector $\boldsymbol{\nu}_k$ is the \emph{innovation} (or residual): the gap between the received measurement and the one the filter expected. Under $H_0$, it has zero mean and a known covariance $\mathbf{S}_k$. From it one derives the classical test statistic, the normalised innovation squared (NIS),
+The vector $\symbfit{\nu}_k$ is the \emph{innovation} (or residual): the gap between the received measurement and the one the filter expected. Under $H_0$, it has zero mean and a known covariance $\mathbf{S}_k$. From it one derives the classical test statistic, the normalised innovation squared (NIS),
 \begin{equation}
-\varepsilon_k=\boldsymbol{\nu}_k^{\top}\mathbf{S}_k^{-1}\boldsymbol{\nu}_k\;\sim\;\chi^2(m)\quad\text{under } H_0,\qquad\text{decide } H_1 \text{ if } \varepsilon_k>\gamma, \label{eq:nis}
+\varepsilon_k=\symbfit{\nu}_k^{\top}\mathbf{S}_k^{-1}\symbfit{\nu}_k\;\sim\;\chi^2(m)\quad\text{under } H_0,\qquad\text{decide } H_1 \text{ if } \varepsilon_k>\gamma, \label{eq:nis}
 \end{equation}
 where $m$ is the dimension of the measurement and $\gamma$ the $\chi^2$ quantile associated with the desired false-alarm probability \cite{bar01}. For nonlinear models (vehicle dynamics, pseudorange measurements), one linearises around the estimate, hence the extended Kalman filter (EKF); the unscented filter (UKF) and the particle filter (PF) are alternatives \cite{rev22}. These tests are sensitive to abrupt faults; against slow drifts, they are accumulated over a window, either by averaging the innovations or by averaging the measurements before the test \cite{liu19,cle22}.
 

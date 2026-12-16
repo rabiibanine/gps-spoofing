@@ -1,0 +1,13 @@
+attack,detector,median_delay_s,min_s,max_s,detection_rate,deviation_m
+jump,D1 NIS,0.23,0.23,0.23,1.0,0.25
+jump,D2 CUSUM,0.31,0.31,0.31,1.0,0.29
+jump,D3 LSTM (raw),38.84,4.12,56.21,0.773,12.59
+jump,D4 LSTM (residuals),0.34,0.31,0.45,1.0,0.4
+ramp,D1 NIS,29.49,29.49,29.49,0.909,12.18
+ramp,D2 CUSUM,13.28,13.28,13.28,1.0,4.18
+ramp,D3 LSTM (raw),75.77,35.66,81.36,0.527,30.51
+ramp,D4 LSTM (residuals),12.37,9.58,14.26,1.0,4.02
+staircase,D1 NIS,25.26,25.26,25.26,0.941,10.53
+staircase,D2 CUSUM,13.66,13.66,13.66,1.0,4.89
+staircase,D3 LSTM (raw),62.64,18.16,82.18,0.676,21.76
+staircase,D4 LSTM (residuals),8.22,5.21,8.97,1.0,3.99

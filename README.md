@@ -60,4 +60,5 @@ uv run python scripts/step12_export_web.py          # met à jour web/model.js e
 
 Interface Streamlit d'origine (optionnelle) : `uv run streamlit run src/gps_spoofing/app.py`.
 
-`data/` et `results/` ne sont pas versionnés ; l'interface web n'en a pas besoin.
+`data/` (jeu de données, modèles) n'est pas versionné. Les résultats finaux (`results/*.json`, `final_table.md`,
+figures) le sont, pour garder la trace exacte des chiffres affichés ; le site n'a besoin d'aucun des deux.
