@@ -1,0 +1,104 @@
+\section{Review methodology}
+\label{sec:methodo}
+
+This review follows an approach inspired by PRISMA (identification, screening, eligibility, inclusion), adapted to individual work. It is a \emph{targeted review} and not an exhaustive systematic review: the queries were run through a web search engine that indexes publisher and repository pages, and not by querying the proprietary databases directly. This limitation is discussed in Section~\ref{sec:limites-revue} and should be kept in mind when interpreting the counts.
+
+\subsection{Search strategy}
+
+The search was conducted on 10~November~2026. Two families of queries were used (Table~\ref{tab:requetes}): \emph{thematic} queries, which cross GPS spoofing, autonomous vehicle and Kalman filter or deep learning; and \emph{targeted} queries intended to locate reference works (the first portable civilian spoofer, the TEXBAT dataset, security studies of multi-sensor fusion, existing surveys) and to open their reference lists (snowballing). The three articles closest to the subject were read in full \cite{abr24,moh25,cle22}.
+
+\begin{table}[t]
+\centering
+\caption{Queries run (English keywords, the dominant language of the literature) and raw results.}
+\label{tab:requetes}
+\small
+\begin{tabularx}{\textwidth}{@{}c>{\raggedright\arraybackslash}Xcc@{}}
+\toprule
+\textbf{No.} & \textbf{Query (excerpt)} & \textbf{Type} & \textbf{Results}\\
+\midrule
+1 & \emph{GPS spoofing detection autonomous vehicles survey deep learning} & thematic & 9\\
+2 & \emph{Kalman filter deep learning GNSS spoofing detection LSTM innovation} & thematic & 9\\
+3 & \emph{Assessing the spoofing threat: portable GPS civilian spoofer} & targeted & 10\\
+4 & \emph{All Your GPS Are Belong To Us: stealthy manipulation of road navigation} & targeted & 10\\
+5 & \emph{Texas Spoofing Test Battery TEXBAT dataset GPS authentication} & targeted & 10\\
+6 & \emph{KalmanNet neural network aided Kalman filter navigation} & targeted & 10\\
+7 & \emph{GNSS Spoofing and Detection, Proceedings of the IEEE 2016} & targeted & 10\\
+8 & \emph{A Survey and Analysis of the GNSS Spoofing Threat and Countermeasures} & targeted & 10\\
+9 & \emph{Drift with Devil: multi-sensor fusion localization GPS spoofing} & targeted & 10\\
+\midrule
+\multicolumn{3}{@{}r}{\textbf{Total search results}} & \textbf{88}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The publishers and repositories actually encountered are IEEE Xplore, ACM Digital Library, USENIX, MDPI, Springer, the Institute of Navigation (ION) and arXiv. The combined keywords were: \emph{GPS/GNSS spoofing}, \emph{autonomous/connected vehicle}, \emph{Kalman filter}, \emph{innovation}, \emph{LSTM}, \emph{deep learning}, \emph{sensor fusion}, \emph{dataset}.
+
+\subsection{Inclusion and exclusion criteria}
+
+\begin{table}[t]
+\centering
+\caption{Inclusion criteria (IC) and exclusion criteria (EC).}
+\label{tab:criteres}
+\small
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\textbf{Code} & \textbf{Criterion}\\
+\midrule
+IC1 & The work deals with GNSS/GPS spoofing (attack, detection, impact) on a ground vehicle, a mobile robot or, for comparison, an aircraft, and offers a methodological transfer to autonomous driving.\\
+IC2 & It presents an attack, a method (Kalman filter, ML or DL, hybrid), a dataset or a literature survey.\\
+IC3 & Peer-reviewed publication, recognised conference paper, or arXiv preprint with identifiable authors.\\
+IC4 & Published between 2008 and 2025; written in English or French.\\
+\midrule
+EC1 & Duplicate or mirror copy of the same article (repositories, aggregators).\\
+EC2 & Non-scientific source (press, slides, forums, commercial sheets): excluded from the corpus, except to illustrate a historical fact explicitly cited (\cite{mtr13}).\\
+EC3 & Out of scope: jamming only, CAN-bus intrusion, V2X attacks (DDoS, Sybil), UAV without methodological transfer.\\
+EC4 & Insufficient metadata for a reliable reference, or retracted publication.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Selection process (PRISMA diagram)}
+
+Figure~\ref{fig:prisma} shows the selection flow. The 88 raw results and the 17 references added by snowballing (reference lists of the articles read) make up 105 records; after applying the criteria, 73 were excluded (duplicates and mirror copies of the same article, non-scientific sources, out of scope, one retracted survey), and 32 publications were retained. The breakdown of exclusions by reason was not counted precisely and is therefore not quantified in the diagram.
+
+\begin{figure}[t]
+\centering
+\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[
+  node distance=5mm,
+  box/.style={draw=accent,fill=lightbg,rounded corners=2pt,align=center,font=\sffamily\scriptsize,text width=5.2cm,minimum height=9mm},
+  side/.style={draw=accent2,fill=accent2!8,rounded corners=2pt,align=left,font=\sffamily\scriptsize,text width=5.6cm,minimum height=9mm},
+  arr/.style={-{Stealth[length=2mm]},thick,color=accent}
+]
+\node[box] (a1) {Web search results\\($n=88$, 9 queries)};
+\node[box,right=10mm of a1] (a2) {Additions by reference snowballing\\($n=17$)};
+\node[box,below=8mm of $(a1)!0.5!(a2)$,text width=7cm] (b1) {Records identified\\($n=105$)};
+\node[box,below=8mm of b1,text width=7cm] (b2) {Records screened (title, abstract, venue)\\($n=105$)};
+\node[side,right=10mm of b2] (x1) {Excluded: $n=73$\\[1pt]
+\textbullet\ duplicates and mirror copies\\
+\textbullet\ non-scientific sources (EC2)\\
+\textbullet\ out of scope (EC3)\\
+\textbullet\ retracted / insufficient metadata (EC4)};
+\node[box,below=8mm of b2,text width=7cm] (c1) {Publications retained\\($n=32$)};
+\node[box,text width=3.7cm,anchor=north] (c2) at ($(c1.south)+(-2.1cm,-8mm)$) {Obtained directly\\(abstract or full text)\\($n=15$)};
+\node[box,text width=3.7cm,anchor=north] (c3) at ($(c1.south)+(2.1cm,-8mm)$) {Referenced via the articles read\\($n=17$)};
+\draw[arr] (a1) -- (a1 |- b1.north);
+\draw[arr] (a2) -- (a2 |- b1.north);
+\draw[arr] (b1) -- (b2);
+\draw[arr] (b2) -- (x1);
+\draw[arr] (b2) -- (c1);
+\draw[arr] (c1) -- (c2);
+\draw[arr] (c1) -- (c3);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Selection diagram inspired by PRISMA. The 17 publications obtained through snowballing were examined only at the reference level (title, venue, use described by the citing article); no figure from them is reproduced in the comparative table.}
+\label{fig:prisma}
+\end{figure}
+
+\subsection{Period covered and number of articles retained}
+
+The corpus covers the period \textbf{2008--2025}. The year 2008 corresponds to the publication of the first portable civilian spoofer \cite{hum08}, which fixed the threat model; the upper bound corresponds to the most recent works analysed \cite{moh25,he25}. Of the 32 retained publications, 15 were obtained directly (abstract or full text) and 17 through the reference lists of the articles read. By nature, these 32 publications split into 14 journal articles, 14 conference or workshop papers and 4 arXiv preprints. In addition, outside the corpus, there are two classical estimation references \cite{kal60,bar01}, a software tool \cite{gpssdrsim} and a press source, cited only for a historical fact \cite{mtr13}. The performance figures reported below come exclusively from the first group (publications obtained directly).
+
+\subsubsection{Threats to the validity of the review}
+\label{sec:limites-revue}
+Three limitations should be noted. (1)~The ScienceDirect and Scopus databases were not queried directly; replicating the queries of Table~\ref{tab:requetes} in IEEE Xplore, ACM~DL, Scopus and ScienceDirect would increase recall and provide exhaustive PRISMA counts. (2)~The corpus is dominated by English-language works, partly in the form of preprints not yet peer-reviewed. (3)~The published performance figures are not comparable in the strict sense: datasets, attack-injection protocols and metrics differ (Section~\ref{sec:donnees}).

@@ -420,27 +420,6 @@
     ...DETS.map((d) => `<span><i class="pt round" style="background:${d.color}"></i>alarme ${d.key}</span>`),
   ].join("");
 
-  // ------------------------------------------------------------------ onglets
-  function showTab(name) {
-    document.querySelectorAll("[role=tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
-    document.querySelectorAll(".tab-panel").forEach((p) => (p.hidden = p.id !== name));
-    if (name === "simulateur") draw();
-  }
-  document.querySelectorAll("[role=tab]").forEach((b) =>
-    b.addEventListener("click", () => {
-      history.replaceState(null, "", "#" + b.dataset.tab);
-      showTab(b.dataset.tab);
-    })
-  );
-  document.querySelectorAll("[data-goto]").forEach((a) =>
-    a.addEventListener("click", (e) => {
-      e.preventDefault();
-      history.replaceState(null, "", "#" + a.dataset.goto);
-      showTab(a.dataset.goto);
-      window.scrollTo(0, 0);
-    })
-  );
-
   let resizeTimer = null;
   window.addEventListener("resize", () => {
     clearTimeout(resizeTimer);
@@ -449,7 +428,5 @@
 
   // ------------------------------------------------------------------ démarrage
   refreshControls();
-  const initial = location.hash.slice(1);
   launch(false);
-  showTab(["simulateur", "explications", "resultats"].includes(initial) ? initial : "simulateur");
 })();
