@@ -730,27 +730,27 @@ F_1 &amp;= \frac{2\cdot\text{Precision}\cdot\text{Recall}}{\text{Precision}+\tex
 <td style="text-align: left;">Jump</td>
 <td style="text-align: center;">0.2 (100 %)</td>
 <td style="text-align: center;">0.3 (100 %)</td>
-<td style="text-align: center;">11.1 (77 %)</td>
-<td style="text-align: center;">0.4 (100 %)</td>
+<td style="text-align: center;">38.8 (77 %)</td>
+<td style="text-align: center;">0.3 (100 %)</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Ramp</td>
 <td style="text-align: center;">29.5 (91 %)</td>
 <td style="text-align: center;">13.3 (100 %)</td>
-<td style="text-align: center;">73.6 (55 %)</td>
+<td style="text-align: center;">75.8 (53 %)</td>
 <td style="text-align: center;">12.4 (100 %)</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Staircase</td>
 <td style="text-align: center;">25.3 (94 %)</td>
 <td style="text-align: center;">13.7 (100 %)</td>
-<td style="text-align: center;">61.4 (65 %)</td>
-<td style="text-align: center;">8.6 (100 %)</td>
+<td style="text-align: center;">62.6 (68 %)</td>
+<td style="text-align: center;">8.2 (100 %)</td>
 </tr>
 </tbody>
 </table></div>
 </div>
-<p>H<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi></mi><mi>A</mi></msub><annotation encoding="application/x-tex">_A</annotation></semantics></math> is supported in this setup: D4 is faster and more reliable than D3 for every attack, D4 trained on 10 % of the data still beats D3 trained on all of it, and the worst D4 seed on ramps (25.7 s) is faster than the best D3 seed (40.1 s). H<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi></mi><mi>B</mi></msub><annotation encoding="application/x-tex">_B</annotation></semantics></math> is only partly supported: on staircases D4 is clearly earlier than D1 and D2, whereas on ramps it is about equal to the CUSUM (12.4 s against 13.3 s) and needs around half of the training data to match it. The plain NIS test is not sufficient against gradual attacks. The spread between training seeds is large, the false-alarm rate on clean test runs only approximately meets the target (6 to 11 %), and D3 is a basic baseline, so the gap should not be read as a statement about every raw-data detector. The results hold for the simulated model of the attack only (one route, attacks injected into the position reading, a non-adaptive attacker, 22 ramp and 17 staircase test runs). The test view and the full figures are given in the implementation guide.</p>
+<p>H<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi></mi><mi>A</mi></msub><annotation encoding="application/x-tex">_A</annotation></semantics></math> is supported in this setup: D4 is faster and more reliable than D3 for every attack, D4 trained on 10 % of the data still beats D3 trained on all of it, and the worst D4 seed on ramps (14.3 s) is faster than the best D3 seed (35.7 s). H<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi></mi><mi>B</mi></msub><annotation encoding="application/x-tex">_B</annotation></semantics></math> is only partly supported: on staircases D4 is clearly earlier than D1 and D2, whereas on ramps it is about equal to the CUSUM (12.4 s against 13.3 s, with a seed range of 9.6 to 14.3 s) and no longer matches it when trained on half of the data (15.1 s). The plain NIS test is not sufficient against gradual attacks. The spread between training seeds is large for D3 (4.1 to 56.2 s on jumps), the false-alarm rate on clean test runs only approximately meets the target (6 to 11 %), and D3 is a basic baseline, so the gap should not be read as a statement about every raw-data detector. The results hold for the simulated model of the attack only (one route, attacks injected into the position reading, a non-adaptive attacker, 22 ramp and 17 staircase test runs). The test view and the full figures are given in the implementation guide.</p>
 <h2 id="sec:futur"><span class="secno">9</span> Future directions</h2>
 <p>Several research leads follow from the obstacles identified.</p>
 <ol>
