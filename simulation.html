@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulateur : leurrage GPS d'un véhicule autonome</title>
+<meta name="author" content="Rabii Banine">
+<meta name="description" content="Simulateur interactif : une attaque de leurrage GPS dévie un véhicule autonome ; un filtre de Kalman, un CUSUM et un LSTM tentent de la détecter.">
+<link rel="icon" href="web/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="web/style.css">
+</head>
+<body class="page-sim">
+
+<header class="site">
+  <div class="wrap bar">
+    <a class="brand" href="index.html"><img src="web/img/favicon.svg" alt="" width="26" height="26"><span>Leurrage GPS</span></a>
+    <nav class="links" aria-label="Pages du site">
+      <a href="index.html">Accueil</a>
+      <a href="simulation.html" aria-current="page">Simulateur</a>
+      <a href="article.html">Article</a>
+      <a href="guide.html">Guide</a>
+    </nav>
+  </div>
+</header>
+
+<div class="page-head">
+  <div class="wrap">
+    <p class="kicker">Partie 2 du projet · Simulateur interactif</p>
+    <h1>Simulateur de leurrage GPS</h1>
+    <div class="sim-intro">
+      <p>Choisissez une attaque, lancez la simulation et regardez la voiture quitter sa route pendant que les détecteurs
+        tentent de donner l'alerte. Tout tourne dans votre navigateur : filtre de Kalman, CUSUM et LSTM entraîné compris.
+        Le fonctionnement est expliqué dans le <a href="guide.html">guide</a>.</p>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+
+<section id="simulateur">
+  <div class="sim-layout">
+
+    <aside class="card controls">
+      <h2>Scénario</h2>
+
+      <div class="presets">
+        <span class="label">Scénarios prêts à l'emploi</span>
+        <button class="chip" data-preset="ramp">Dérive lente</button>
+        <button class="chip" data-preset="jump">Saut brutal</button>
+        <button class="chip" data-preset="staircase">Escalier</button>
+        <button class="chip" data-preset="none">Sans attaque</button>
+      </div>
+
+      <label class="field">Type d'attaque
+        <select id="attack">
+          <option value="ramp">Rampe : le décalage grandit en continu</option>
+          <option value="staircase">Escalier : petits sauts réguliers</option>
+          <option value="jump">Saut : décalage brutal d'un coup</option>
+          <option value="none">Aucune attaque (trajet normal)</option>
+        </select>
+      </label>
+
+      <div class="field range" data-for="start">
+        <span>Début de l'attaque <output id="start-v"></output></span>
+        <input id="start" type="range" min="30" max="80" step="1" value="40">
+      </div>
+      <div class="field range" data-for="jump" data-attack="jump">
+        <span>Taille du saut <output id="jump-v"></output></span>
+        <input id="jump" type="range" min="5" max="20" step="0.5" value="10">
+      </div>
+      <div class="field range" data-for="ramp" data-attack="ramp">
+        <span>Vitesse de dérive <output id="ramp-v"></output></span>
+        <input id="ramp" type="range" min="0.1" max="1" step="0.05" value="0.3">
+      </div>
+      <div class="field range" data-for="stepsize" data-attack="staircase">
+        <span>Hauteur d'une marche <output id="stepsize-v"></output></span>
+        <input id="stepsize" type="range" min="0.5" max="2" step="0.1" value="1">
+      </div>
+      <div class="field range" data-for="stepint" data-attack="staircase">
+        <span>Temps entre deux marches <output id="stepint-v"></output></span>
+        <input id="stepint" type="range" min="2" max="5" step="0.5" value="3">
+      </div>
+
+      <label class="field">Graine du bruit des capteurs
+        <span class="seed-row">
+          <input id="seed" type="number" min="0" max="99999" value="7">
+          <button id="dice" class="ghost" title="Tirer une graine au hasard" aria-label="Tirer une graine au hasard">🎲</button>
+        </span>
+      </label>
+
+      <label class="check">
+        <input id="fromest" type="checkbox" checked>
+        <span>La voiture se dirige d'après son <strong>estimation Kalman</strong>
+          <small>Décochez : elle se dirige d'après sa vraie position et l'attaque ne la dévie plus.</small></span>
+      </label>
+
+      <button id="run" class="primary">▶ Lancer la simulation</button>
+      <p class="note" id="thr-note"></p>
+    </aside>
+
+    <div class="sim-main">
+      <div class="kpis">
+        <div class="kpi"><span class="kpi-label">Temps</span><span class="kpi-value" id="k-time">–</span></div>
+        <div class="kpi"><span class="kpi-label">Décalage injecté dans le GPS</span><span class="kpi-value" id="k-offset">–</span></div>
+        <div class="kpi"><span class="kpi-label">Écart <em>réel</em> à l'itinéraire</span><span class="kpi-value" id="k-cte">–</span></div>
+        <div class="kpi"><span class="kpi-label">Écart entre croyance et réalité</span><span class="kpi-value" id="k-belief">–</span></div>
+      </div>
+
+      <div class="card player">
+        <button id="play" class="ghost wide" aria-label="Lecture">▶</button>
+        <input id="scrub" type="range" min="0" max="1" value="0" aria-label="Position dans le temps">
+        <select id="speed" aria-label="Vitesse de lecture">
+          <option value="5">×5</option>
+          <option value="10" selected>×10</option>
+          <option value="25">×25</option>
+        </select>
+        <button id="end" class="ghost" title="Aller à la fin">⏭</button>
+      </div>
+
+      <div class="maps">
+        <figure class="card">
+          <figcaption>Vue d'ensemble de l'itinéraire (échelle verticale agrandie)</figcaption>
+          <canvas id="map" height="230"></canvas>
+        </figure>
+        <figure class="card">
+          <figcaption>Zoom autour de la voiture (± 30 m, échelle réelle)</figcaption>
+          <canvas id="zoom" height="230"></canvas>
+        </figure>
+      </div>
+      <div class="legend" id="map-legend"></div>
+
+      <div class="card">
+        <h3>Les détecteurs</h3>
+        <div class="table-scroll"><table class="alarms">
+          <thead><tr><th>Détecteur</th><th>Ce qu'il surveille</th><th>Première alarme</th><th>Délai depuis le début de l'attaque</th><th>Écart réel à ce moment</th><th>Verdict</th></tr></thead>
+          <tbody id="alarm-body"></tbody>
+        </table></div>
+      </div>
+
+      <div class="charts">
+        <figure class="card">
+          <figcaption>Ce que l'attaquant injecte et ce que fait la voiture</figcaption>
+          <canvas id="dev" height="250"></canvas>
+        </figure>
+        <figure class="card">
+          <figcaption>Score de chaque détecteur (tirets : seuil d'alarme)</figcaption>
+          <canvas id="scores" height="250"></canvas>
+        </figure>
+      </div>
+
+      <div class="card">
+        <h3>Journal de la simulation</h3>
+        <ol class="events" id="events"></ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <p>Portage JavaScript du code Python du projet (<code>src/gps_spoofing</code>) ; poids du LSTM et seuils exportés par
+      <code>scripts/step12_export_web.py</code>. Aucune donnée n'est envoyée : la simulation s'exécute entièrement dans la page.</p>
+    <p>Projet de module Cybersécurité · Sujet 28 · Rabii Banine</p>
+  </div>
+</footer>
+
+<script src="web/model.js"></script>
+<script src="web/sim.js"></script>
+<script src="web/charts.js"></script>
+<script src="web/app.js"></script>
+</body>
+</html>

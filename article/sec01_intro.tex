@@ -1,0 +1,36 @@
+\section{Introduction}
+
+\subsection{Context and motivation}
+
+Automated driving relies on a chain of perception, localisation, planning and control. The localisation stage combines proprioceptive sensors (inertial unit, odometry, CAN bus) with exteroceptive ones (LiDAR, cameras, radar), but it remains anchored to an absolute reference provided by a Global Navigation Satellite System (GNSS), of which the American GPS is the best-known example. In most vehicles and mobile robots, the civil GNSS receiver is what tells the system ``where it is'' on the scale of the map and allows it to follow a route to a destination \cite{abr24}.
+
+Yet the civil GPS signal (L1~C/A) is neither encrypted nor authenticated: its structure is public and it reaches the receiver with extremely low power. As early as 2008, Humphreys and colleagues showed that a portable civilian spoofer, built on a digital signal processor, could impose a false position and time on a civil receiver \cite{hum08}. This threat has since left the laboratory: researchers diverted a yacht worth tens of millions of dollars using a portable device costing about 2,000 dollars \cite{mtr13}, captured and controlled an unmanned aircraft \cite{ker14}, and hijacked a ship \cite{bha17}. For road vehicles, Zeng \emph{et al.} showed in 2018 that a carefully constructed spoofing attack could lead a driver to a wrong destination without arousing suspicion: in their user study, 38 of 40 participants (95\,\%) followed the falsified navigation to the end \cite{zen18}.
+
+The problem is even more serious for an \emph{autonomous} vehicle. A human driver may notice an inconsistency between the map and the road; a driverless vehicle acts on its estimated position. If that estimate is corrupted, so is the steering command. Shen \emph{et al.} established that even the multi-sensor fusion algorithms used in Level-4 systems (GPS, IMU, LiDAR) could be defeated by a strategic spoofing attack, to the point of driving the vehicle off the road or into the opposite lane \cite{she20}. The reliability of autonomous navigation is therefore, in practice, a cybersecurity question.
+
+\subsection{Problem statement and research questions}
+
+Two families of defences coexist. The first, rooted in estimation theory, exploits a \emph{physical model}: a Kalman filter fuses GNSS measurements with the vehicle dynamics and inertial sensors, and any measurement too far from the prediction (a large \emph{innovation}) is suspect \cite{liu19}. The second, rooted in machine learning, exploits \emph{data}: a model, often deep, learns to recognise normal behaviour and flags deviations \cite{abr24,moh25}. Each family has its strengths, blind spots and costs, and recent work seeks to hybridise them \cite{rev22,shl24}.
+
+The subject addressed here is the \textbf{reliability of autonomous navigation} under \textbf{GPS spoofing}, with the \textbf{Kalman filter~+~deep learning} pair as the AI model, and with a reference scenario in which spoofing \textbf{diverts an autonomous vehicle from its route}. We seek to answer the following questions:
+
+\begin{description}[leftmargin=2.4em,labelwidth=2em,style=sameline,font=\sffamily\bfseries\color{accent}]
+\item[RQ1] Which forms of GPS spoofing are relevant for diverting an autonomous vehicle, and what signatures do they leave in navigation data?
+\item[RQ2] How are the Kalman filter and its variants used to detect spoofing, and where do their limits lie, notably against gradual attacks?
+\item[RQ3] What can deep learning contribute, alone or combined with the Kalman filter, in accuracy, detection delay and robustness?
+\item[RQ4] Which datasets and metrics are available to compare these approaches, and which obstacles remain open?
+\end{description}
+
+\subsection{Contributions of the article}
+
+This article makes four contributions:
+\begin{enumerate}[label=(\roman*)]
+\item an \textbf{attack taxonomy} of spoofing, organised by generation technique, effect on position or time, and temporal profile (jump, drift, staircase, road-conforming trajectory);
+\item a \textbf{taxonomy of detection approaches}, from the Kalman filter innovation to hybrid detectors, including classical and deep learning;
+\item a \textbf{comparative table} that places side by side, for each work, the attack, the model, the dataset, the reported metrics and the limitations;
+\item an \textbf{analysis of datasets, protocols and metrics}, which highlights the methodological gaps that make results hard to compare, followed by a \textbf{positioning} of the implementation: an attack simulator with a hybrid detector.
+\end{enumerate}
+
+\subsection{Organisation of the document}
+
+Section~2 presents the application domain, the attack surface, and the cybersecurity and artificial-intelligence notions used, including the Kalman filter equations. Section~3 describes the review methodology. Sections~4 and~5 propose the threat taxonomy and the taxonomy of detection approaches, respectively. Section~6 is the core of the survey: the comparative study. Section~7 deals with datasets and metrics, Section~8 with the discussion and positioning, Section~9 with future directions, and Section~10 concludes.

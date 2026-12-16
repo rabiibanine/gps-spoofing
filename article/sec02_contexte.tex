@@ -1,0 +1,83 @@
+\section{Context and foundations}
+
+\subsection{The application domain: navigation of an autonomous vehicle}
+
+An autonomous vehicle can be described by four chained functions: \emph{localisation}, \emph{state estimation}, \emph{motion planning} and \emph{control} \cite{abr24}. Localisation provides a position and an orientation from internal sensors (accelerometers, gyroscopes, odometer, CAN bus) and external ones (GNSS, cameras, LiDAR). State estimation fuses these measurements, most often with an extended Kalman filter (EKF), to produce a smooth trajectory consistent with the vehicle dynamics. Planning computes a trajectory to the destination and control translates it into steering and acceleration commands, for example through a PID regulator that minimises the lateral error with respect to the desired path \cite{abr24}.
+
+In this chain, GNSS plays a particular role: it is the only source that gives an \emph{absolute} position without long-term drift. Inertial sensors drift, odometry accumulates errors, and perception by LiDAR or camera presupposes a reference map. Level-4 systems therefore most often combine GPS, IMU and LiDAR in a multi-sensor fusion (MSF) algorithm whose design objective is accuracy and robustness, not security \cite{she20}.
+
+The vehicle is also a \emph{connected object}: GNSS receiver, CAN bus, gateways, and possibly vehicle-to-vehicle (V2V) and vehicle-to-infrastructure (V2I) communications. This connectivity multiplies the attack surfaces. This article restricts itself to one of them, the one most directly tied to the route followed by the vehicle: the \textbf{false GNSS position}. Figure~\ref{fig:archi} sketches the chain considered and shows where spoofing detection fits in.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=7mm and 8mm,
+  blk/.style={draw=accent,fill=lightbg,rounded corners=2pt,minimum height=9mm,minimum width=22mm,align=center,font=\sffamily\scriptsize},
+  atk/.style={draw=accent2,fill=accent2!10,rounded corners=2pt,minimum height=9mm,minimum width=22mm,align=center,font=\sffamily\scriptsize},
+  det/.style={draw=accent,fill=accent!15,rounded corners=2pt,minimum height=9mm,minimum width=26mm,align=center,font=\sffamily\scriptsize\bfseries},
+  arr/.style={-{Stealth[length=2mm]},thick,color=accent}
+]
+\node[blk] (sat) {GNSS\\satellites};
+\node[atk,below=of sat] (spf) {Spoofing\\transmitter};
+\node[blk,right=14mm of sat] (rx) {GNSS receiver\\(L1 C/A)};
+\node[blk,below=of rx] (imu) {IMU, odometer,\\CAN bus};
+\node[blk,right=10mm of rx,yshift=-7mm] (kf) {Kalman\\fusion (EKF)};
+\node[det,right=10mm of kf] (ids) {Spoofing\\detector\\(Kalman + AI)};
+\node[blk,below=of kf] (plan) {Planning\\and control};
+\node[blk,right=10mm of plan] (veh) {Vehicle\\(steering, speed)};
+\draw[arr] (sat) -- (rx);
+\draw[arr,color=accent2,dashed] (spf) -- (rx);
+\draw[arr] (rx) -- (kf);
+\draw[arr] (imu) -- (kf);
+\draw[arr] (kf) -- (ids);
+\draw[arr] (kf) -- (plan);
+\draw[arr] (plan) -- (veh);
+\draw[arr,dashed] (ids.south) |- ([yshift=2mm]veh.north west) node[pos=0.25,right,font=\sffamily\tiny]{alert, stop};
+\end{tikzpicture}
+\caption{Navigation chain of an autonomous vehicle and insertion point of the spoofing detector. The orange dashed line represents the injection of a falsified signal.}
+\label{fig:archi}
+\end{figure}
+
+\subsection{Attack surface and specific vulnerabilities}
+
+\paragraph{A public and weak signal.} The civil GPS L1~C/A signal is known to everyone and carries no cryptographic signature; all proposed signal-authentication mechanisms rest on statistical hypothesis tests between a model of the authentic signal and a model of a counterfeit signal \cite{hum12}. As early as 2008, the authors of \cite{hum08} observed that a signal simulator combined with an amplifier and an antenna is enough to spoof a stand-alone civil receiver; their own portable receiver-spoofer could moreover align itself with the authentic signals. The word ``trivial'' they used for the receivers of the time is worrying, all the more so as inexpensive software-defined radios have lowered the cost of access. In the experiments of \cite{abr24}, for example, a Raspberry~Pi~4, a HackRF~One software-defined radio and the \gpssim{} tool \cite{gpssdrsim} are enough to generate and transmit a falsified GPS signal.
+
+\paragraph{Requirements for a successful attack.} Tippenhauer \emph{et al.} analysed the requirements an attack must meet to succeed, which identifies the physical constraints (code and phase alignment, relative power) that weigh on the attacker \cite{tip11}. The survey by Schmidt \emph{et al.} likewise describes the threat scenarios against the most-cited targets, then assesses the practical obstacles to carrying them out in the field and the effectiveness of defences \cite{sch16}.
+
+\paragraph{Vulnerabilities specific to the road vehicle.} Three features deserve emphasis. First, the road imposes \emph{physical constraints} (road shape, admissible speeds): a naive spoofing attack would produce impossible instructions, which would make it detectable; Zeng \emph{et al.} get around this by slightly shifting the position so that the falsified route follows the shape of real roads \cite{zen18}. Second, \emph{multi-sensor fusion}, often presented as a safeguard, can exhibit a dynamic ``take-over'' effect: the algorithm ends up following the corrupted GPS measurement instead of the other sensors \cite{she20}. Finally, the literature notes that gradual attacks, which add up small errors below the detection thresholds, remain poorly handled by methods that judge each measurement in isolation \cite{moh25}.
+
+\subsection{Cybersecurity notions used: CIA and IDS/IPS}
+
+\paragraph{CIA triad.} GPS spoofing primarily harms \textbf{integrity}: the received position information is falsified without the receiver knowing it. It can also affect \textbf{availability} when it is preceded or accompanied by jamming, or when the inconsistency causes loss of satellite lock or triggers a safety procedure (this is what \cite{abr24} observe on their test bench, where the filter brings the vehicle to a stop). \textbf{Confidentiality} is not directly targeted by this attack.
+
+\paragraph{IDS and IPS.} An intrusion detection system (IDS) observes the system and raises an alert when it spots abnormal activity; an intrusion prevention system (IPS) adds a \emph{reaction} (blocking, stopping, switching to a backup source). One classically distinguishes \emph{signature-based} IDSs, which recognise known attacks, \emph{anomaly-detection} IDSs, which model normal behaviour and flag deviations, \emph{specification-based} IDSs, which check compliance with behaviour rules, and \emph{hybrid} IDSs \cite{abr24}. The spoofing detectors studied in this article are almost all anomaly-based: they compare the GNSS position with a prediction from a model of normal behaviour.
+
+\paragraph{Hypothesis-testing formulation.} Detecting spoofing amounts to choosing between two hypotheses: $H_0$ (authentic signals) and $H_1$ (falsified signals), from a test statistic $\Lambda_k$ compared with a threshold $\gamma$ \cite{hum12}. Two errors are possible: the \emph{false alarm} (deciding $H_1$ under $H_0$) and the \emph{missed detection} (deciding $H_0$ under $H_1$). For an autonomous vehicle, the second is generally more costly than the first, which leads to favouring recall \cite{abr24}.
+
+\subsection{AI notions used: Kalman filter, supervised, unsupervised and federated learning}
+
+\paragraph{Kalman filter.} The Kalman filter \cite{kal60} estimates the state $\mathbf{x}_k$ of a dynamical system from noisy measurements $\mathbf{z}_k$. For the linear Gaussian model
+\begin{equation}
+\mathbf{x}_k = \mathbf{F}\,\mathbf{x}_{k-1} + \mathbf{w}_k,\qquad
+\mathbf{z}_k = \mathbf{H}\,\mathbf{x}_k + \mathbf{v}_k,\qquad
+\mathbf{w}_k\sim\mathcal{N}(\mathbf{0},\mathbf{Q}),\;\; \mathbf{v}_k\sim\mathcal{N}(\mathbf{0},\mathbf{R}),
+\end{equation}
+a prediction step followed by an update step are written
+\begin{align}
+\hat{\mathbf{x}}_{k|k-1} &= \mathbf{F}\hat{\mathbf{x}}_{k-1|k-1}, &
+\mathbf{P}_{k|k-1} &= \mathbf{F}\mathbf{P}_{k-1|k-1}\mathbf{F}^{\top}+\mathbf{Q}, \label{eq:pred}\\
+\boldsymbol{\nu}_k &= \mathbf{z}_k-\mathbf{H}\hat{\mathbf{x}}_{k|k-1}, &
+\mathbf{S}_k &= \mathbf{H}\mathbf{P}_{k|k-1}\mathbf{H}^{\top}+\mathbf{R}, \label{eq:innov}\\
+\mathbf{K}_k &= \mathbf{P}_{k|k-1}\mathbf{H}^{\top}\mathbf{S}_k^{-1}, &
+\hat{\mathbf{x}}_{k|k} &= \hat{\mathbf{x}}_{k|k-1}+\mathbf{K}_k\boldsymbol{\nu}_k, \label{eq:gain}\\
+\mathbf{P}_{k|k} &= (\mathbf{I}-\mathbf{K}_k\mathbf{H})\mathbf{P}_{k|k-1}. \nonumber
+\end{align}
+The vector $\boldsymbol{\nu}_k$ is the \emph{innovation} (or residual): the gap between the received measurement and the one the filter expected. Under $H_0$, it has zero mean and a known covariance $\mathbf{S}_k$. From it one derives the classical test statistic, the normalised innovation squared (NIS),
+\begin{equation}
+\varepsilon_k=\boldsymbol{\nu}_k^{\top}\mathbf{S}_k^{-1}\boldsymbol{\nu}_k\;\sim\;\chi^2(m)\quad\text{under } H_0,\qquad\text{decide } H_1 \text{ if } \varepsilon_k>\gamma, \label{eq:nis}
+\end{equation}
+where $m$ is the dimension of the measurement and $\gamma$ the $\chi^2$ quantile associated with the desired false-alarm probability \cite{bar01}. For nonlinear models (vehicle dynamics, pseudorange measurements), one linearises around the estimate, hence the extended Kalman filter (EKF); the unscented filter (UKF) and the particle filter (PF) are alternatives \cite{rev22}. These tests are sensitive to abrupt faults; against slow drifts, they are accumulated over a window, either by averaging the innovations or by averaging the measurements before the test \cite{liu19,cle22}.
+
+\paragraph{Supervised, unsupervised and federated learning.} In \emph{supervised} learning, the model learns, from examples labelled ``normal'' or ``attack'', to classify new observations: this is the framework of most of the classifiers evaluated by \cite{abr24}. In \emph{unsupervised} learning, there are no labels; one models the distribution of normal data (clustering, autoencoder, isolation forest) and flags what departs from it. This is the principle of the adaptive DBSCAN method of \cite{moh25}, which retains a single dense group representing normal behaviour and marks as an anomaly any point lying beyond a radius $\varepsilon$ from that group. In a \emph{semi-supervised} or \emph{self-supervised} model, a predictor is trained on normal data only, then the prediction error is measured: this is the logic of the neural network of \cite{moh25}, which predicts the displacement of the vehicle from the speedometer and the heading. \emph{Federated} learning, finally, trains a common model on many vehicles without centralising their raw data; it is of interest for vehicle fleets (privacy, bandwidth), but the works that apply it specifically to GPS spoofing are, to our knowledge and within the analysed corpus, poorly documented (Section~\ref{sec:futur}).
+
+\paragraph{Model families.} Classical learning models (support vector machines, random forests, gradient-boosted trees, multilayer perceptron) work on \emph{features} extracted from the measurements. Deep networks learn their own representations: convolutional networks (CNN) for local patterns, recurrent networks (LSTM, GRU) for time series, autoencoders for reconstruction, Transformers for long dependencies. For navigation, the time series of position, speed and heading are naturally processed by recurrent networks.

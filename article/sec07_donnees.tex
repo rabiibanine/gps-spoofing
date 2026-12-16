@@ -1,0 +1,54 @@
+\section{Datasets and evaluation metrics}
+\label{sec:donnees}
+
+\subsection{Public datasets of the domain}
+
+Table~\ref{tab:datasets} lists the datasets and tools encountered in the corpus. Two broad families appear: recordings \emph{at the signal level} (TEXBAT), designed to evaluate receivers, and data \emph{at the navigation level} (AV-GPS-Dataset, HDD, TEX-CUP), designed to evaluate vehicle-behaviour detectors.
+
+\begin{table}[t]
+\centering
+\caption{Datasets and attack-generation tools encountered in the corpus.}
+\label{tab:datasets}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X c@{}}
+\toprule
+\textbf{Name} & \textbf{Content} & \textbf{Remarks} & \textbf{Ref.}\\
+\midrule
+TEXBAT & High-fidelity digital recordings of static and dynamic GPS L1 C/A spoofing tests: six original datasets (version~1.0), then ds7 and ds8 added in 2015 (version~1.1). Each recording lasts about 7\,min. & Defined as the data component of a ``spoofing-resistance'' standard: a receiver is resistant if it detects the spoofer or is unaffected. Contains only GPS L1 C/A; ds8 includes a security-code estimation and replay attack. & \cite{hum12}\\
+TEX-CUP & Raw wideband GNSS (IF) data, multiple IMUs and stereo camera, synchronised, in downtown Austin; accurate ground truth. & Not designed for spoofing: used as a clean base in \cite{cle22} with injected attacks. & \cite{nar20,cle22}\\
+AV-GPS-Dataset & Real part (rover, 62,042 / 6,890 / 636 entries) and simulated part (CARLA, 59,470 / 44,240 / 42,630 entries), normal and attack classes, 44 collected variables. & Released to the community; first dataset of its kind to our knowledge according to its authors; 14 variables are used for the behaviour model. & \cite{abr24}\\
+HDD (Honda Research Institute Driving Dataset) & Cameras, LiDAR, GNSS, IMU and CAN bus (100\,Hz), driving in California (Bay Area). & Generic driving dataset; attacks are injected in software in \cite{moh25}. & \cite{hdd18,moh25}\\
+CARLA & Open-source urban simulator: traffic, weather, sensors (GPS, accelerometer, gyroscope). & Used to generate clean data and then inject spoofing. & \cite{dos17,abr24}\\
+\gpssim{} & Baseband GPS signal generator, used with a software-defined radio (HackRF One) to transmit a falsified signal. & Generation tool, not a dataset. & \cite{gpssdrsim,abr24}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Evaluation protocols}
+
+Protocols differ notably from one work to another:
+\begin{itemize}
+\item \textbf{Splitting and cross-validation.} GPS-IDS uses stratified five-fold cross-validation (80\,\% training, 20\,\% test) and, above all, cross-training cases where one trains on one subset and tests on the others, which measures generalisation \cite{abr24}. Mohammadi \emph{et al.} split 120,000 samples into 70\,\% for training and 30\,\% for testing the predictor, then repeat each attack type five times per subset with random amplitudes, durations and instants \cite{moh25}.
+\item \textbf{Threshold setting.} The threshold is set on clean data (observed maximum, 1.79~m and 2.91~m/s in \cite{moh25}) or by optimising the decision margin (range 0.4 to 0.5 on the probability score in \cite{abr24}). This step determines the balance between false alarms and missed detections.
+\item \textbf{Attack injection.} Radiated attack on a test bench \cite{abr24}, software injection into recorded data \cite{moh25}, or injection in the observation domain (position or timestamp shift), which constitutes a worst case \cite{cle22}. These choices directly influence the difficulty of the task (observation T4).
+\item \textbf{Ethical framework.} Radiated attacks are regulated: power limited to a range of less than 3~m \cite{abr24} or digital injection where transmission is prohibited \cite{cle22}.
+\end{itemize}
+
+\subsection{Metrics (accuracy, precision/recall, F1, FPR, detection time)}
+
+Let $TP$, $FP$, $TN$, $FN$ denote true positives (attack detected), false positives (false alarm), true negatives and false negatives (attack missed). The usual metrics are:
+\begin{align}
+\text{Accuracy} &= \frac{TP+TN}{TP+TN+FP+FN}, &
+\text{Precision} &= \frac{TP}{TP+FP},\\
+\text{Recall (sensitivity)} &= \frac{TP}{TP+FN}, &
+F_1 &= \frac{2\cdot\text{Precision}\cdot\text{Recall}}{\text{Precision}+\text{Recall}},\\
+\text{FPR} &= \frac{FP}{FP+TN}, &
+\text{FNR} &= \frac{FN}{FN+TP}.
+\end{align}
+Specificity equals $1-\text{FPR}$ and the AUC measures the area under the ROC curve. For navigation, a temporal metric is indispensable:
+\begin{equation}
+T_{\mathrm{det}} = t_{\text{first alert}} - t_{\text{attack start}}, \label{eq:tdet}
+\end{equation}
+to which a \emph{safety budget} is attached. If the vehicle travels at speed $v$, the distance covered under undetected attack is $d=v\,T_{\mathrm{det}}$: with $T_{\mathrm{det}}=10$~s and $v=14$~m/s, $d=140$~m.
+
+Three remarks on the use of these metrics. First, with imbalanced classes (for example 75\,\% normal / 25\,\% attack in the real subsets of \cite{abr24}), accuracy can mask a poor recall; precision, recall and F1 are more informative. Second, the cost of a missed detection exceeds that of a false alarm; \cite{abr24} therefore chooses to minimise the FNR, accepting an FPR of 0.21\,\% (real) or 0.76\,\% (simulated). Finally, \cite{moh25} adds sensitivity, specificity and AUC with standard deviations over several repetitions, which is good practice for measuring variability.

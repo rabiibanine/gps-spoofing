@@ -1,0 +1,111 @@
+% !TEX program = xelatex
+\documentclass[11pt,a4paper]{article}
+
+% ---------- Language and fonts ----------
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setmainlanguage{english}
+\usepackage{unicode-math}
+\setmainfont{Lora-Regular.ttf}[Path=fonts/,BoldFont=Lora-Bold.ttf,ItalicFont=Lora-Italic.ttf,BoldItalicFont=Lora-BoldItalic.ttf,Scale=0.95]
+\setsansfont{Inter}[Scale=MatchLowercase]
+\setmonofont{DejaVu Sans Mono}[Scale=MatchLowercase]
+\setmathfont{Latin Modern Math}
+\usepackage{microtype}
+
+% ---------- Mise en page ----------
+\usepackage[a4paper,left=2.4cm,right=2.4cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage{setspace}
+\setstretch{1.1}
+\usepackage{xcolor}
+\definecolor{accent}{HTML}{1F3A5F}
+\definecolor{accent2}{HTML}{B5532A}
+\definecolor{lightbg}{HTML}{EEF2F7}
+\definecolor{graytxt}{HTML}{555555}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{booktabs,longtable,tabularx,multirow,array,makecell}
+\usepackage{amsmath}
+\usepackage{caption}
+\usepackage{adjustbox}
+\setlength{\emergencystretch}{3em}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc,backgrounds}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+\usepackage{forest}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{xurl}
+\usepackage[hidelinks,pdftitle={Reliability of Autonomous Navigation under GPS Spoofing},pdfauthor={Rabii Banine}]{hyperref}
+
+% ---------- Titres de sections : 1, 1.a, 1.b ----------
+\renewcommand{\thesubsection}{\thesection.\alph{subsection}}
+\titleformat{\section}{\sffamily\bfseries\Large\color{accent}}{\thesection}{0.7em}{}[{\color{accent}\titlerule[0.6pt]}]
+\titleformat{\subsection}{\sffamily\bfseries\large\color{accent}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\sffamily\bfseries\normalsize\color{accent}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{2.2ex plus 0.5ex}{1.4ex}
+\titlespacing*{\subsection}{0pt}{2ex plus 0.4ex}{1ex}
+
+% ---------- En-têtes ----------
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.3pt}
+\fancyhead[L]{\sffamily\footnotesize\color{graytxt}GPS spoofing and the reliability of autonomous navigation}
+\fancyhead[R]{\sffamily\footnotesize\color{graytxt}Cybersecurity module}
+\fancyfoot[C]{\sffamily\footnotesize\thepage}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\sffamily\footnotesize\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% ---------- Légendes, listes ----------
+\captionsetup{font={small},labelfont={sf,bf,color=accent},labelsep=period,justification=raggedright,singlelinecheck=false}
+\setlist{itemsep=2pt,topsep=4pt,parsep=0pt}
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{0.2ex}
+\renewcommand{\arraystretch}{1.18}
+
+% ---------- Commandes utiles ----------
+\newcommand{\gpssim}{\texttt{gps-\allowbreak sdr-\allowbreak sim}}
+\newcommand{\kf}{\mathrm{KF}}
+\newcommand{\EKF}{\mathrm{EKF}}
+\newtcolorbox{keybox}[1][]{enhanced,colback=lightbg,colframe=accent,boxrule=0.5pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,fonttitle=\sffamily\bfseries\small,title=#1}
+\renewcommand{\bibsection}{\section{References}}
+\setlength{\bibsep}{2pt}
+\renewcommand{\bibfont}{\small}
+
+\begin{document}
+
+% ================= TITLE =================
+\begin{center}
+{\sffamily\bfseries\fontsize{19}{24}\selectfont\color{accent}
+Reliability of Autonomous Navigation under GPS Spoofing: a Survey of Detection Approaches Based on Kalman Filtering and Deep Learning}\\[1.2em]
+{\sffamily\large Rabii Banine}\\[0.3em]
+{\sffamily\small\color{graytxt} ENSAB --- Génie Informatique, S7}
+\end{center}
+\vspace{0.4em}
+
+\begin{tcolorbox}[enhanced,colback=lightbg,colframe=accent,boxrule=0.5pt,arc=2pt,left=8pt,right=8pt,top=6pt,bottom=6pt]
+{\sffamily\bfseries\color{accent} Abstract}\\[2pt]
+\small
+\textbf{Context.} Autonomous vehicles rely on global navigation satellite systems (GNSS) to localise themselves and follow a route. The civil signal, neither encrypted nor authenticated, can be imitated by an attacker: this is spoofing, which can divert a vehicle from its route without an obvious alert.
+\textbf{Objective.} This article reviews the approaches that detect or mitigate this spoofing by combining a Kalman filter (physical model) and deep learning (data model).
+\textbf{Method.} Targeted review inspired by PRISMA: 105 records identified (88 search results and 17 additions by reference snowballing), 32 publications retained over the period 2008--2025, analysed by attack type, model, dataset and metrics.
+\textbf{Main findings.} (i)~Kalman filter innovation tests are effective against abrupt faults but slow against gradual attacks (on the order of fifteen seconds to several minutes in the reported works). (ii)~Learning detectors reach F1-scores of 94--97\,\% and accuracies above 98\,\% under controlled protocols, but their performance drops sharply outside the training set (F1 down to 0.11 in one case). (iii)~Multi-sensor fusion is not a guarantee: a strategic attack bypasses it with at least 91\,\% success. (iv)~The heterogeneity of datasets and protocols prevents any direct comparison.
+\textbf{Positioning.} The article concludes on the interest of a hybrid detector (Kalman filter residuals analysed by a recurrent network) and is followed by an attack simulator, built in the second part of the project, which compares four detectors (NIS test, CUSUM, LSTM on raw data, hybrid LSTM on Kalman residuals). In this controlled simulation the residuals are a better input than raw data for the learned detector, and the hybrid detects staircase drifts earlier than the classical tests, while on ramps it only matches the CUSUM.\\[3pt]
+\textbf{Keywords:} GPS spoofing, GNSS spoofing, autonomous vehicle, Kalman filter, deep learning, intrusion detection, sensor fusion, LSTM.
+\end{tcolorbox}
+
+\input{sec01_intro}
+\input{sec02_contexte}
+\input{sec03_methodo}
+\input{sec04_menaces}
+\input{sec05_detection}
+\input{sec06_comparatif}
+\input{sec07_donnees}
+\input{sec08_discussion}
+\input{sec09_fin}
+
+\bibliographystyle{unsrtnat}
+{\selectlanguage{english}\bibliography{references}}
+
+\end{document}

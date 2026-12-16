@@ -1,6 +1,6 @@
 """Step 12: export what the web interface needs into web/model.js.
 
-The web page (index.html at the project root) runs the whole simulation in the browser:
+The simulator page (simulation.html at the project root) runs the whole simulation in the browser:
 it needs the weights of the chosen D4 LSTM, its feature normaliser, the alarm thresholds
 and the simulation settings. They are written as a plain JavaScript file (not JSON) so
 the page also works when opened directly from disk (file://), with no server.

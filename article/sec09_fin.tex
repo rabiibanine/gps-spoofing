@@ -1,0 +1,23 @@
+\section{Future directions}
+\label{sec:futur}
+
+Several research leads follow from the obstacles identified.
+\begin{enumerate}[label=\arabic*.]
+\item \textbf{A spoofing benchmark for autonomous navigation.} Gather road trajectories with ground truth, attacks with varied profiles (jump, ramp, staircase, road-conforming trajectory) and a common evaluation protocol including detection delay.
+\item \textbf{Evaluation against adaptive attackers.} Test detectors against attacks optimised to stay below their thresholds, in the spirit of the strategic attacks of \cite{zen18,she20}.
+\item \textbf{Kalman--learning hybrids dedicated to security.} Study whether a learned Kalman gain \cite{rev22} or EKF residuals analysed by a recurrent network improve the trade-off between fast detection and false alarms. Our simulation gives a first positive answer, to be confirmed on real data.
+\item \textbf{Cooperative detection and GNNs.} Exploit V2V exchanges to compare the positions of neighbouring vehicles, extending approaches such as \cite{mil18} with graph neural networks.
+\item \textbf{Federated learning.} Train detectors on a fleet without centralising trajectories, with the challenge of robustness to malicious participants.
+\item \textbf{Explainable AI and safety.} Associate each alert with an explanation (which measurements deviated, by how much) to justify an emergency stop.
+\item \textbf{Mitigation and recovery.} Move from detection to reaction: backup inertial navigation, controlled stop, and handling of the transient peak after the end of the attack \cite{cle22}.
+\item \textbf{Extending the simulator study.} Vary the memory and window length of the learned detector, add a stronger raw-data baseline than D3, tune the CUSUM, break the results down by ramp rate, enlarge the dataset, and replay the detectors on real recordings such as TEXBAT or TEX-CUP.
+\item \textbf{Multi-frequency and multi-constellation.} Extend evaluations beyond the GPS L1 C/A alone of TEXBAT \cite{hum12}.
+\end{enumerate}
+
+\section{Conclusion}
+
+We have presented a targeted review of 32 publications (2008--2025) devoted to detecting the GPS spoofing that diverts an autonomous vehicle from its route, with the Kalman filter and deep learning as the guiding thread. A taxonomy of attacks according to generation, effect, temporal profile and objective, followed by a taxonomy of detection approaches, made it possible to structure the comparative study.
+
+The main findings are as follows. Kalman filter innovation tests are based on a physical model and are interpretable, but they are slow against gradual drifts. Learning detectors reach accuracies above 98\,\% \cite{moh25} and F1-scores of 94 to 97\,\% \cite{abr24} under controlled protocols, but their performance degrades out of domain, and the best detection delay reported on real data (10~s) remains high. Multi-sensor fusion does not protect on its own \cite{she20}. The heterogeneity of datasets, injected attacks and metrics rules out any direct comparison, hence the proposal of a common benchmark.
+
+These findings motivated the second part of the project: a simulator that injects a gradual route deviation and compares four detectors on the same runs: the NIS innovation test of the EKF, a CUSUM on its residuals, an LSTM on raw measurements and a hybrid LSTM on the EKF residuals. The two hypotheses were tested there. The residuals proved a better input than raw data for the learned detector (H$_A$ supported in this setup), and the hybrid detected staircase drifts earlier than the classical tests, while on ramps it only matched the CUSUM (H$_B$ partly supported). These results come from a single simulated route and a non-adaptive attacker, and they call for confirmation on real data. The limitations of this review (queries through a web search engine, no direct querying of Scopus and ScienceDirect, a corpus partly made up of preprints) invite confirming these observations by replicating the queries in the complete bibliographic databases.

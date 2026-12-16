@@ -1,0 +1,63 @@
+\section{Taxonomy of AI-based detection approaches}
+
+Before turning to the learning families, the detection approaches should be placed in their overall context. A recent survey on connected vehicles sorts them into five categories: signal processing, machine learning, anomaly detection, cryptographic techniques and sensor fusion; it concludes that hybrid methods and sensor fusion generally offer better robustness, while learning methods reach high accuracy but require abundant training data \cite{he25}. Mohammadi \emph{et al.} propose a similar breakdown (cryptographic defences, codeless cross-correlation, signal-feature analysis, antenna-based methods, machine learning) \cite{moh25}, and the classical defences of Psiaki and Humphreys group into cryptography, signal-distortion detection and direction of arrival \cite{psi16}.
+
+In this article, we adopt a tighter organisation around the \emph{vehicle} use case, since deployment relies on navigation data (position, speed, heading) rather than on the raw radio signal. Two levels of detection emerge:
+\begin{itemize}
+\item the \textbf{signal level} (correlation, power, distortion, antennas), which requires access to the lower stages of the receiver and specific hardware;
+\item the \textbf{navigation level}, which exploits the behaviour of the vehicle: consistency between GNSS, inertia and kinematics. This is where the Kalman filter, machine learning and their hybrids sit.
+\end{itemize}
+
+The \textbf{Kalman filter and its variants} serve as the reference for the navigation level. In a GPS/INS system, monitoring the EKF innovation makes it possible to spot a drift of the GNSS with respect to the inertial data; Liu \emph{et al.} analyse this innovation-based detection, show its relevance against ramp faults through Monte Carlo simulations, and compare averaging of innovations with averaging of measurements \cite{liu19}. An INS monitor was designed to detect spoofers able to track the position of the vehicle \cite{tan18}. Clements \emph{et al.} exploit a tightly coupled carrier-phase GNSS estimator combined with a low-cost IMU and derive a statistic that is very sensitive to phase discrepancies that the attacker cannot anticipate \cite{cle22}. Other works use a driving model learned from historical trajectories (learning from demonstration) \cite{yan23}, detection assisted by road infrastructure \cite{wan23}, or decentralised detection through the exchange of pseudoranges between neighbouring vehicles \cite{mil18}.
+
+Table~\ref{tab:approches} summarises these approaches, their strengths and their limits.
+
+\begin{table}[t]
+\centering
+\caption{Taxonomy of detection approaches at the navigation level.}
+\label{tab:approches}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X c@{}}
+\toprule
+\textbf{Family} & \textbf{Principle} & \textbf{Strengths} & \textbf{Limits} & \textbf{Ref.}\\
+\midrule
+Kalman filter innovation (EKF) & Test on the residual between the GNSS measurement and the prediction based on dynamics and inertia. & Interpretable, inexpensive, based on a physical model; effective against jumps. & Sensitive to the tuning of $\mathbf{Q},\mathbf{R}$; slow against drifts, since the filter ends up following the falsified measurement. & \cite{liu19,tan18}\\
+Carrier phase + IMU & Gap between measured phases and those predicted by inertia, cumulative test over a window. & Detection in 1--2\,s in the tests; centimetre-level sensitivity. & Requires a carrier-phase receiver and tight coupling; sensitivity depends on the environment (multipath). & \cite{cle22}\\
+Classical learning (SVM, forests, boosting, MLP) & Supervised classification of navigation features. & Fast training; good in-domain scores. & Depends on the features; weak cross-dataset generalisation. & \cite{abr24,sha23,pan17}\\
+Deep learning (CNN, LSTM, DNN) & Recognition of temporal patterns or prediction of the normal state. & Captures nonlinear dynamics; strong detection potential. & Large data, computation, low interpretability. & \cite{moh25,bor20,cal20}\\
+Physics + data hybrids & Physical model (bicycle, Kalman) feeding or guiding a learning model. & Combines physical safeguards and flexibility; faster detection than the EKF alone in \cite{abr24}. & Design complexity; protocols poorly standardised. & \cite{abr24,rev22}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Classical machine learning}
+
+\paragraph{Principle.} Classical detectors operate on a feature vector. In GPS-IDS, fourteen features are drawn from a vehicle behaviour model: latitude, longitude, horizontal and vertical dilution of precision, satellite lock and count, lateral path-tracking error, steering angle, longitudinal and lateral positions, yaw angle, longitudinal and lateral speeds, and yaw rate \cite{abr24}. Seven classifiers are compared there: random forest (RF), XGBoost, support vector machine (SVC), multilayer perceptron (MLP), AdaBoost, gradient boosting (GB) and decision tree (DT) \cite{abr24}.
+
+\paragraph{Other works.} SVMs have been used to estimate the state of unmanned aircraft and spot spoofing \cite{pan17}, artificial neural networks for aerial systems \cite{man19}, and various learning models to identify a falsified signal on UAVs \cite{sha21}. For connected and autonomous vehicles, Shabbir \emph{et al.} protect against position spoofing with a CNN and an SVM \cite{sha23}, and Kamal \emph{et al.} address position-spoofing detection for the security of autonomous vehicles \cite{kam21}.
+
+\paragraph{Isolation forest.} The \emph{Isolation Forest}, common in unsupervised anomaly detection, does not appear in the corpus for this precise problem; we therefore cite it as a natural candidate for a detector without labels, without attributing any result to it.
+
+\subsection{Deep learning}
+
+\paragraph{Deep classification networks.} A deep neural network approach has been proposed to detect GNSS spoofing \cite{bor20}, and an LSTM has been applied to measurements from low-cost spectrum sensors \cite{cal20}. LSTM autoencoders have also been used to detect anomalies on drones, according to the literature review of \cite{abr24}.
+
+\paragraph{Predictor networks (self-supervised).} The approach of \cite{moh25} trains a four-layer neural network (40, 40, 20 and 2 neurons, tanh activation, Adam optimiser, 200 epochs) that predicts the displacement of the vehicle from ten successive samples of speed, $\cos\psi$, $\sin\psi$ (heading) and time step. The error between predicted displacement and the displacement given by GPS is compared with a threshold set on clean data (1.79~m in displacement, 2.91~m/s in speed), then analysed by an adaptive DBSCAN whose radius $\varepsilon=5\sigma$ is updated recursively from the points judged normal. The advantage is that no attack labels are required for training.
+
+\paragraph{CNN, LSTM, GRU, autoencoders, Transformers, GAN.} CNNs and LSTMs appear in the corpus \cite{sha23,cal20}. By contrast, we did not find established works (with identifiable authors) applying Transformers or GANs to vehicle spoofing detection: recent preprints explore Transformer--CNN--LSTM hybrids, but they were not retained for lack of verifiable author metadata (EC4). These architectures therefore remain leads rather than established results.
+
+\subsection{Advanced approaches}
+
+\paragraph{Kalman filter and deep learning hybridisation.} Four patterns emerge.
+\begin{enumerate}[label=(\alph*)]
+\item \textbf{AI as a reference predictor.} A network predicts the position or displacement from the vehicle's sensors, and the gap with GNSS plays the role of a learned innovation \cite{moh25,das22}.
+\item \textbf{AI replacing the Kalman gain.} KalmanNet replaces the computation of the Kalman gain with a compact recurrent module, which preserves the structure and interpretability of the filter while learning the dynamics from data; it outperforms the EKF, the UKF and the particle filter in the presence of nonlinearities and model mismatch in synthetic tests, on the Lorenz system and on the localisation task of the University of Michigan NCLT dataset \cite{rev22}. KalmanNet targets state estimation, not security: its use as a spoofing detector remains to be demonstrated.
+\item \textbf{A physical model to build features.} GPS-IDS integrates a bicycle model and GPS navigation to produce temporal features analysed by machine learning; the learning approach detects the attack earlier than the GPS/INS EKF of their test bench \cite{abr24}.
+\item \textbf{General framework.} A survey article on ``AI-aided Kalman filters'' groups hybrid designs according to whether they are task-oriented or state-space-model-oriented, and discusses the open challenges \cite{shl24}.
+\end{enumerate}
+
+\paragraph{Graph neural networks (GNN).} GNNs model relationships between entities. In a convoy or a V2V network, a graph of vehicles could be used to compare the positions declared by neighbours and spot an inconsistency; this is the idea of cooperative detections such as \cite{mil18}, without a GNN. We did not find a published application of GNNs to vehicle spoofing in the corpus: this is a perspective.
+
+\paragraph{Federated learning.} It would make it possible to train a detector on a fleet without exporting the trajectories, but the corpus lacks published works applying it to this problem: also a perspective (Section~\ref{sec:futur}).
+
+\paragraph{Explainable AI (XAI).} Explainability answers a safety need: understanding why a detector triggers an emergency stop. The architecture of KalmanNet, which retains the structure of the filter, is presented as interpretable \cite{rev22}; fully black-box detectors are less so. This point is discussed in Section~\ref{sec:discussion}.

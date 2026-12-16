@@ -1,0 +1,109 @@
+\section{Threat and attack taxonomy}
+
+\subsection{Classification of domain attacks}
+
+One first distinguishes three forms of interference with a GNSS receiver: \textbf{jamming}, which prevents the computation of a position by drowning the signal; \textbf{meaconing} (replay), which retransmits recorded authentic signals with a delay; and \textbf{spoofing}, which fabricates consistent counterfeit signals to impose a false position or time. Mixed attacks exist: a spoofer may use jamming to destabilise the receiver before taking over, at the risk of leaving a detectable trace, since prolonged jamming is itself an indicator of interference \cite{hum08}. This article concentrates on spoofing.
+
+Figure~\ref{fig:taxo-attaques} summarises a taxonomy of spoofing along four complementary axes, and Table~\ref{tab:attaques} details the main types with their detectability.
+
+\begin{figure}[t]
+\centering
+\begin{forest}
+for tree={
+  grow'=0, draw=accent, rounded corners=2pt, font=\sffamily\scriptsize,
+  l sep=7mm, s sep=1.5mm, inner sep=2.5pt, edge={color=accent,-{Stealth[length=1.5mm]}},
+  align=left, fill=lightbg
+}
+[\textbf{GNSS spoofing}, fill=accent!20, text width=1.8cm, align=center
+  [\textbf{Generation technique}, fill=white
+    [{radiated GNSS simulator}]
+    [{portable receiver-spoofer (aligned)}]
+    [{multiple synchronised spoofers}]
+    [{replay / \emph{meaconing}, jamming then spoofing}]
+  ]
+  [\textbf{Targeted effect}, fill=white
+    [{position push}]
+    [{time push}]
+  ]
+  [\textbf{Temporal profile}, fill=white
+    [{abrupt jump}]
+    [{gradual drift (ramp)}]
+    [{staircase of small biases}]
+    [{road-conforming trajectory}]
+  ]
+  [\textbf{Objective on the vehicle}, fill=white
+    [{\emph{turn-by-turn}, \emph{stop}, \emph{overshoot}}]
+    [{run off the road, wrong way (fusion take-over)}]
+  ]
+]
+\end{forest}
+\caption{Taxonomy of GNSS spoofing along four axes: generation, targeted effect, temporal profile and objective on the vehicle. Sources: generation \cite{hum08,abr24}; targeted effect \cite{hum12,cle22}; temporal profile \cite{moh25,liu19,zen18}; objective \cite{moh25,das22,she20}.}
+\label{fig:taxo-attaques}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Spoofing types and detectability (synthesis of the cited literature).}
+\label{tab:attaques}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.7cm}c@{}}
+\toprule
+\textbf{Type} & \textbf{Principle} & \textbf{Detectability} & \textbf{Ref.}\\
+\midrule
+Radiated simulator (simple) & GNSS signal simulator, amplifier and antenna; no alignment with the authentic signals. & High: power and synchronisation anomalies can be spotted. & \cite{hum08}\\
+Portable receiver-spoofer (intermediate) & A receiver-transmitter close to the target estimates the authentic signals then generates aligned counterfeits. & Medium; angle-of-arrival discrimination is effective against a single transmitter. & \cite{hum08}\\
+Multiple synchronised spoofers (sophisticated) & Several phase-locked receiver-spoofers. & Low: receiver-side defences are few and of limited effectiveness. & \cite{hum08}\\
+Position or time jump & Abrupt or dominant-power substitution of the position or time (\emph{switch}, \emph{time push}, \emph{position push} scenarios). & High to medium depending on power and phase alignment. & \cite{hum12}\\
+Gradual drift & Slow pulling of the tracking loops, then growing error drift. & Slow detection by innovation: on the order of 15\,s in the study reported by \cite{cle22}. & \cite{liu19,cle22}\\
+Staircase of small biases & Sequence of increments below the instantaneous threshold that add up to a large deviation. & Low for an instantaneous test; requires an adaptive threshold or accumulation. & \cite{moh25}\\
+\emph{Turn-by-turn}, \emph{stop}, \emph{overshoot} behaviours & Gradual alteration of the trajectory; making a stationary vehicle look like it is moving, or the reverse. & Medium; discrimination by comparing GNSS speeds and vehicle sensors. & \cite{das22,moh25}\\
+Road-conforming trajectory & The false route follows the shape of the roads to avoid impossible instructions. & Low for the human driver (95\,\% of participants follow the route). & \cite{zen18}\\
+Fusion take-over (FusionRipper) & Exploits a dynamic effect so that the fusion follows the falsified GPS measurement. & Low: bypasses the redundancy principle of MSF. & \cite{she20}\\
+Timestamp shift (worst case) & Measurements are reassigned to another instant while remaining consistent with the satellite geometry. & Very low; serves as a worst case for evaluation in simulation. & \cite{cle22}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Temporal profiles.} For detection, the temporal profile matters most. An abrupt jump creates a strong, immediate innovation. A gradual drift or a staircase keeps the error under the threshold of each test taken in isolation while accumulating a large gap: in \cite{moh25}, 101 increments of about 1.41~m, each below the 1.79~m threshold established on clean data, add up to 141~m of deviation. Figure~\ref{fig:profils} illustrates this contrast schematically.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.85\textwidth, height=5.6cm,
+  xlabel={Time (s)}, ylabel={Position offset (m)},
+  xmin=0, xmax=14, ymin=0, ymax=11.5,
+  legend style={at={(0.02,0.98)},anchor=north west,font=\sffamily\scriptsize,draw=none,fill=white,fill opacity=0.8,text opacity=1},
+  tick label style={font=\sffamily\scriptsize}, label style={font=\sffamily\small},
+  grid=major, grid style={gray!25}
+]
+\addplot[thick,color=accent2,const plot mark left] coordinates {(0,0) (3,0) (3,10) (14,10)};
+\addlegendentry{Abrupt jump}
+\addplot[thick,color=accent,const plot] coordinates {(0,0) (3,0) (4,1) (5,2) (6,3) (7,4) (8,5) (9,6) (10,7) (11,8) (12,9) (13,10) (14,10)};
+\addlegendentry{Staircase of small biases}
+\addplot[thick,dashed,color=gray!80!black] coordinates {(0,0) (3,0) (14,6.6)};
+\addlegendentry{Gradual drift}
+\end{axis}
+\end{tikzpicture}
+\caption{Schematic illustration (not from measurements) of three spoofing profiles, inspired by Figure~1 of \cite{moh25}. The jump is detectable at once; the staircase and the drift accumulate error without ever crossing an instantaneous threshold.}
+\label{fig:profils}
+\end{figure}
+
+\subsection{Attack vectors and scenarios}
+
+\paragraph{Vector.} The vector is radio: a transmitter close to the GNSS antenna of the vehicle, either inside or in contact with the vehicle, or outside, following the vehicle with a directional antenna within useful range \cite{abr24}. Published experiments control the power to limit the range: \cite{abr24} restrict it to less than 3~m, in open terrain, for ethical reasons and to avoid interfering with other systems; \cite{cle22} note that radiated attacks are not permitted in urban areas and therefore use digital injection in simulation. At the other extreme, the device that diverted a yacht cost only about 2,000 dollars and was also tested on drones up to 30~km away \cite{mtr13}.
+
+\paragraph{Scenarios.} Table~\ref{tab:attaques} translates into typical scenarios.
+\begin{description}[leftmargin=2.2em,style=sameline,font=\sffamily\bfseries\color{accent}]
+\item[S1] \textbf{Route diversion on the road.} The attacker slightly shifts the position so that the falsified navigation remains physically plausible, then guides the victim to a destination of their choosing. Zeng \emph{et al.} validate it in simulation on 600 taxi traces (Manhattan, Boston), in real driving on their own vehicle, then through a study with 40 participants (United States, China) \cite{zen18}. This is the scenario closest to the case to be simulated in this project.
+\item[S2] \textbf{Take-over of multi-sensor fusion.} The FusionRipper attack can cause a lateral deviation of up to about 10~m, enough to leave the lane, with at least 97\,\% success for running off the road and 91.3\,\% for driving the wrong way, on six real traces \cite{she20}.
+\item[S3] \textbf{Capture of mobile platforms.} Capture and control of an aircraft \cite{ker14} and ship hijacking \cite{bha17}: these demonstrations establish feasibility in open environments.
+\item[S4] \textbf{Attack on a stationary or moving vehicle.} A stationary vehicle is tricked into appearing to move (\emph{stop}), or conversely (\emph{overshoot}), which can trigger dangerous reactions when it resumes moving \cite{moh25}.
+\item[S5] \textbf{Production vehicle in assistance mode.} A spoofing test on a Tesla Model~3 in autopilot mode, reported by an industrial player, caused a sudden slowdown and an exit from the main road (cited by \cite{cle22}).
+\end{description}
+
+\subsection{Impacts on security and safety}
+
+On the \emph{security} axis, the integrity of localisation is compromised: the vehicle believes it is somewhere else, and its planning software makes decisions based on this false state. In the test bench of \cite{abr24}, a 1/10-scale robot equipped with a GPS/INS EKF, subjected to radiated spoofing, saw its lateral error exceed 740~m and its estimated speed reach 80~m/s then fall back to zero, and ended up losing all satellite locks and remaining stationary because of the EKF variance, while the ground-station map showed it ``progressing'' toward the spoofing point. The attack in question needs about 4 to 7~s to jam the authentic reception and become effective. This dynamic matters when defining a detection time budget.
+
+On the \emph{safety} axis, the consequences range from a simple route deviation to leaving the lane, driving the wrong way or a collision \cite{she20,moh25}. The human factor aggravates the situation: without an alert, 95\,\% of drivers follow a falsified route \cite{zen18}. In the longer term, repeated spoofing may erode public trust in autonomous vehicles \cite{moh25}. Finally, a side effect should be noted: after spoofing ends, the abrupt return of authentic measurements can cause a ``trauma'' of the estimator (a transient peak of the test statistic) \cite{cle22}, which must be anticipated in recovery procedures.

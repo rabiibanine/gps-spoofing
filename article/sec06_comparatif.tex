@@ -1,0 +1,108 @@
+\section{Comparative study}
+\label{sec:comparatif}
+
+This section is the core of the survey. The figures come from the publications obtained directly; they are reported as published, with their dataset and protocol, and are \emph{not} directly comparable from one work to another (Section~\ref{sec:donnees}).
+
+\subsection{Analysis by attack type and by model}
+
+\subsubsection{Jumps and abrupt attacks: the Kalman filter remains a good baseline}
+Against a blatant fault, the innovation test of a GPS/INS filter is naturally suited: the gap between measurement and prediction immediately becomes large and the statistic $\varepsilon_k$ (Equation~\ref{eq:nis}) exceeds the threshold $\gamma$. In the test bench of \cite{abr24}, the safety mechanism of the GPS/INS EKF triggers when the variances of two state sensors exceed a threshold for 1~s. In the real test analysed as a time series, however, this mechanism detected the spoofing only 23~s after it was launched. Part of this delay corresponds to the time needed for the attack to become effective (4 to 7~s according to \cite{abr24}); the rest shows that a detection based on EKF variances can be slow even against real radiated spoofing.
+
+\subsubsection{Gradual drifts: innovation is slow, data-driven models save time}
+Against slow drifts, the filter starts following the falsified measurement, which reduces the innovation. Hence the idea of accumulating the gaps over a window, by averaging the innovations or the measurements \cite{liu19}. According to \cite{cle22}, this type of position-based detection required 15~s for a fairly blatant attack (drift of 5~m/s), and a consistency test between GNSS and a low-cost IMU based on position could require 3~minutes. For comparison, their own carrier-phase statistic, tested on worst-case attacks injected into the TEX-CUP dataset, detects timestamp-shift attacks of 0.05 to 0.15~s (that is, 0.5 to 2~m of offset after 10~s) within one second at most with an industrial IMU and within two seconds at most with a consumer IMU, in a light urban environment \cite{cle22}. Sensitivity decreases in a dense urban environment: the test may then confuse a subtle attack with a multipath \cite{cle22}.
+
+On the learning side, GPS-IDS reports a detection in 10~s (MLP) against 23~s for the EKF in the real test, a gain of about 56.5\,\%, while stressing that 10~s remains a high delay for an autonomous vehicle \cite{abr24}.
+
+\subsubsection{Small-step attacks: adaptive threshold}
+For the staircase of small biases, the adaptive DBSCAN of \cite{moh25} updates its threshold from the recursive mean and standard deviation of the errors judged normal. With 25 staircase scenarios (101 steps of 1.41~m, about 141~m cumulated), the accuracy is 98.38\,\%, the sensitivity 100\,\% and the specificity 99.18\,\%; the \emph{turn-by-turn}, \emph{stop} and \emph{overshoot} attacks are detected with accuracies of 98.62\,\%, 99.96\,\% and 99.88\,\% \cite{moh25}.
+
+\subsubsection{Strategic attacks against fusion}
+The previous approaches assume that the attacker does not adapt the attack to the detector. Yet the study of \cite{she20} shows that an attacker targeting MSF succeeds in at least 97\,\% of off-road attempts and 91.3\,\% of wrong-way attempts on six real traces, with lateral deviations that can reach about 10~m. Along the same lines, Zeng \emph{et al.} bypass road plausibility checks by adapting the false route to the shape of the roads \cite{zen18}. Detectors must therefore be evaluated against adaptive attackers, which few works do.
+
+\subsection{Summary comparative table}
+
+Table~\ref{tab:comparatif} places side by side, for each work with quantitative results or direct relevance, the reference, the attack, the model, the dataset, the metrics and the limitations.
+
+\begin{table}[p]
+\centering
+\caption{Summary comparative table of the directly analysed works. Values are as published; ``n.r.'': not reported in the sources consulted.}
+\label{tab:comparatif}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.1cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.6cm}@{}}
+\toprule
+\textbf{Ref.} & \textbf{Attack} & \textbf{Model} & \textbf{Data} & \textbf{Reported metrics} & \textbf{Limits}\\
+\midrule
+\cite{liu19} & Ramp faults on loosely coupled INS/GNSS & Kalman filter innovation, averaging of measurements or innovations & Monte Carlo simulations & Effective against ramps; advantages of measurement averaging in some scenarios & Simulated data; 15\,s delay for a clear attack according to \cite{cle22}\\
+\cite{cle22} & Timestamp shifts 0.05--0.15\,s (worst case) & Carrier phase + IMU, cumulative statistic over 2\,s & TEX-CUP (Austin), digitally injected attacks & Detection in $\leq$1\,s (industrial IMU), $\leq$2\,s (consumer IMU); zero false alarms on clean data by threshold choice & Empirical threshold; less sensitive in dense urban areas; carrier-phase receiver required\\
+\cite{abr24} & Radiated spoofing on a rover (real); Gaussian injection (CARLA simulation) & 7 classifiers on 14 features; MLP best & Real AV-GPS-Dataset (62,042 / 6,890 / 636 entries) and simulated (59,470 / 44,240 / 42,630) & Avg.\ F1: MLP 94.4\,\% (real), 97.1\,\% (simulated); FPR 0.21\,\%, FNR 0.12\,\% (real, margin 0.4--0.5); detection 10\,s vs 23\,s for the EKF & 1/10-scale bench; 10\,s delay is high; F1 drop outside the training set\\
+\cite{moh25} & \emph{Turn-by-turn}, \emph{stop}, \emph{overshoot}, staircase of small biases (software injection) & Displacement-predictor DNN + adaptive DBSCAN ($\varepsilon=5\sigma$) & HDD (Honda), 5 subsets, 25 scenarios per type & Accuracy 98.62 / 99.96 / 99.88 / 98.38\,\%; AUC 99.3--99.6\,\% & Attacks injected into recorded data; detection delay not reported\\
+\cite{yan23} & Spoofing of CV and AV & Driving model learned by demonstration & Historical trajectories & n.r.\ in the source consulted (abstract) & Abstract only consulted\\
+\cite{sha23} & Position spoofing of CAVs & CNN, SVM & n.r. & n.r.\ in the source consulted & Abstract only consulted\\
+\cite{she20} & Take-over of MSF (FusionRipper attack) & GPS+IMU+LiDAR fusion of a Level-4 system (attacked, not defended) & 6 real sensor traces & Success $\geq$97\,\% (off-road), $\geq$91.3\,\% (wrong way) & Attack study; no detector evaluated\\
+\cite{zen18} & Road-conforming false route & Attack algorithm (not a detector) & 600 taxi traces; road tests; 40 participants & 95\,\% (38/40) of participants follow the false route & No detector evaluated\\
+\cite{rev22} & --- (state estimation, no attack) & KalmanNet: RNN replacing the Kalman gain & Synthetic, Lorenz, NCLT (Michigan) & Outperforms EKF, UKF, PF under model mismatch and nonlinearity & Not tested against spoofing\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Trends and observations}
+
+\paragraph{T1: from signal to behaviour.} The most recent detectors operate on navigation data rather than on the raw radio signal \cite{abr24,moh25,he25}. This is relevant for a vehicle since access to receiver hardware is limited, but it shifts the problem toward the quality of the behaviour models.
+
+\paragraph{T2: high accuracy, still long delays.} Accuracies of the order of 98--99\,\% are obtained on injected attacks \cite{moh25}, and F1-scores of 94--97\,\% on test-bench and simulation data \cite{abr24}. But accuracy says nothing about delay: the attack of \cite{abr24} becomes effective in 4 to 7~s and the fastest detector takes 10~s. For a vehicle driving at 14~m/s (50~km/h), 10~s amount to 140~m.
+
+\paragraph{T3: generalisation is the Achilles' heel of learning.} Figure~\ref{fig:f1} shows the average F1 of the seven classifiers of \cite{abr24} on real and simulated data. When the models are trained on one dataset and tested on others, performance varies strongly: the SVC drops to an F1 of 0.109 when, trained on the second real subset, it is tested on the first, and to 0.115 when, trained on the third (636 entries), it is tested on the first \cite{abr24}. The authors attribute the drop of case~III to the small size of the training set; it nevertheless illustrates the fragility outside the training domain.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar, bar width=7pt, width=0.95\textwidth, height=6cm,
+  symbolic x coords={RF,XGBoost,SVC,MLP,AdaBoost,GB,DT},
+  xtick=data, ymin=0.6, ymax=1.0,
+  ylabel={Average F1 (3 training cases)},
+  legend style={at={(0.5,1.12)},anchor=south,legend columns=-1,font=\sffamily\scriptsize,draw=none},
+  tick label style={font=\sffamily\scriptsize}, label style={font=\sffamily\small},
+  ymajorgrids=true, grid style={gray!25},
+  enlarge x limits=0.08,
+  nodes near coords, nodes near coords style={font=\sffamily\tiny,rotate=90,anchor=west},
+  every node near coord/.append style={/pgf/number format/fixed,/pgf/number format/precision=3}
+]
+\addplot[fill=accent!80,draw=accent] coordinates {(RF,0.919) (XGBoost,0.915) (SVC,0.714) (MLP,0.944) (AdaBoost,0.777) (GB,0.876) (DT,0.891)};
+\addplot[fill=accent2!80,draw=accent2] coordinates {(RF,0.920) (XGBoost,0.942) (SVC,0.959) (MLP,0.971) (AdaBoost,0.940) (GB,0.937)};
+\legend{Real data,Simulated data (CARLA)}
+\end{axis}
+\end{tikzpicture}
+\caption{Average F1 of the GPS-IDS classifiers, averaged over the three cross-training cases, from Tables II and V of \cite{abr24}. The decision tree (DT) was not evaluated on the simulated data.}
+\label{fig:f1}
+\end{figure}
+
+\paragraph{T4: simulation is more lenient than reality.} In \cite{abr24}, F1-scores are generally better on simulated data (up to 97.1\,\%) than on real data (up to 94.4\,\%), and the simulation modifies the GPS readings by a Gaussian draw around the position, which is probably easier to spot than a spoofer imitating real dynamics (our hypothesis, not tested in \cite{abr24}). Similarly, \cite{cle22} observes that poorly aligned radiated attacks leave a remainder of the authentic signal that makes detection too easy and biases the evaluation, hence their use of worst-case attacks in the observation domain.
+
+\paragraph{T5: detection delay varies strongly with the model.} Figure~\ref{fig:delai} illustrates, for the models of \cite{abr24}, the detection delay measured in the real test: the MLP detects the attack 13~s earlier than the GPS/INS EKF filter of the test bench (10~s against 23~s), while tree-based models take 10 to 16~s depending on the training.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar, bar width=10pt, width=0.8\textwidth, height=5.2cm,
+  symbolic x coords={MLP,XGBoost,RF,DT,EKF},
+  xtick=data, ymin=0, ymax=27,
+  ylabel={Detection delay (s)},
+  legend style={at={(0.5,1.1)},anchor=south,legend columns=-1,font=\sffamily\scriptsize,draw=none},
+  tick label style={font=\sffamily\scriptsize}, label style={font=\sffamily\small},
+  ymajorgrids=true, grid style={gray!25}, enlarge x limits=0.15,
+  nodes near coords, nodes near coords style={font=\sffamily\tiny}
+]
+\addplot[fill=accent!80,draw=accent] coordinates {(MLP,10) (XGBoost,16) (RF,16) (DT,16) (EKF,23)};
+\addplot[fill=accent2!80,draw=accent2] coordinates {(MLP,10) (XGBoost,10) (RF,10) (DT,16) (EKF,23)};
+\legend{Training case I,Training case II}
+\end{axis}
+\end{tikzpicture}
+\caption{Detection delay (seconds after the start of spoofing) on real subset no.~3 of GPS-IDS, from Table~IV of \cite{abr24}. The GPS/INS EKF filter of the test bench detects the attack after 23\,s.}
+\label{fig:delai}
+\end{figure}
+
+\paragraph{T6: sensor fusion is not a panacea.} Security studies of MSF \cite{she20} show that redundancy does not mean security, and that the choice of the threshold and window of a detector determines what the attacker can do without being seen \cite{cle22,moh25}.
+
+\paragraph{T7: hybridising looks promising but remains little validated.} Hybridisation of physics and data appears as the most cited direction \cite{he25,abr24,rev22,shl24}. The reported gains (faster detection than the EKF alone) nevertheless come from a test bench and a single group; no study in the corpus combines KalmanNet or an equivalent with a spoofing detector on road data.

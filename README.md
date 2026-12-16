@@ -5,19 +5,39 @@ Un attaquant falsifie la position GPS d'une voiture autonome pour la dévier de 
 itinéraire ; un filtre de Kalman étendu fusionne les capteurs et trois détecteurs
 (NIS, CUSUM, LSTM sur les résidus de Kalman) tentent de repérer l'attaque.
 
-## Interface web (à ouvrir en premier)
+## Site web (à ouvrir en premier)
 
 Ouvrir **`index.html`** (à la racine) dans un navigateur. Aucun serveur, aucune
-installation : la simulation tourne entièrement dans la page (portage JavaScript du
-code Python, avec les poids du LSTM entraîné). Trois onglets :
+installation : le site fonctionne en local (double-clic) comme sur GitHub Pages. Quatre pages :
 
-- **Simulateur** : choisir l'attaque, lancer, rejouer, voir les alarmes des détecteurs ;
-- **Comment ça marche** : problématique, objectifs, architecture, conception, cas
-  d'utilisation, organigramme, algorithmes, vue de test ;
-- **Résultats** : tableaux finaux, figures et limites.
+- **Accueil** (`index.html`) : le projet en bref, ses fonctionnalités et les résultats clés ;
+- **Simulateur** (`simulation.html`) : choisir l'attaque, lancer, rejouer, voir les alarmes des
+  détecteurs. La simulation tourne entièrement dans la page (portage JavaScript du code Python,
+  avec les poids du LSTM entraîné) ;
+- **Article** (`article.html`) : l'article de synthèse (en anglais), avec le PDF à télécharger ;
+- **Guide** (`guide.html`) : problématique, objectifs, architecture, conception, cas
+  d'utilisation, organigramme, algorithmes et vue de test (résultats, limites), et comment
+  reproduire les résultats.
 
-Fichiers : `index.html`, `web/` (`sim.js` = simulation, `charts.js` = graphiques,
-`app.js` = interface, `model.js` = poids et seuils générés, `img/` = figures).
+Fichiers : `web/style.css` (mise en forme commune), `web/site.js` (sommaire), `web/sim.js`
+(simulation), `web/charts.js` (graphiques), `web/app.js` (interface du simulateur),
+`web/model.js` (poids et seuils générés), `web/img/` (figures), `web/article/` (PDF et figures
+de l'article, générés), `web/fonts/` (police de l'article).
+
+**GitHub Pages** : Settings → Pages → *Deploy from a branch*, branche voulue, dossier `/ (root)`.
+Le fichier `.nojekyll` désactive le traitement Jekyll, inutile ici.
+
+## Article
+
+Sources LaTeX (XeLaTeX) dans `article/`. Après une modification de l'article :
+
+```bash
+uv run python article/build_web.py   # recompile le PDF, les figures et article.html
+```
+
+Il faut `xelatex`, `bibtex`, `pdftocairo` (poppler-utils) et `pandoc` 3, ainsi que les polices
+Inter, DejaVu Sans Mono et Latin Modern Math (Lora est fournie dans `article/fonts/`). Le script
+ne réécrit dans `article.html` que ce qui se trouve entre les marqueurs `<!-- ARTICLE:... -->`.
 
 ## Code Python
 

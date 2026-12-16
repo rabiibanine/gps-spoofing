@@ -1,0 +1,91 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Challenges and open obstacles}
+
+\paragraph{O1: no standard test bench for the road vehicle.} TEXBAT plays for receivers the role of a spoofing-resistance standard \cite{hum12}, but it concerns the GPS L1 C/A signal and does not provide a road-vehicle trajectory with ground truth. Navigation-level detectors are each evaluated on their own dataset: AV-GPS-Dataset \cite{abr24}, HDD with injected attacks \cite{moh25}, TEX-CUP with injected attacks \cite{cle22}. A common spoofing benchmark for autonomous navigation is missing, with realistic attacks, ground truth and a fixed evaluation protocol.
+
+\paragraph{O2: generalisation.} The cross-training results of \cite{abr24} (F1 down to 0.109 for an SVC outside its training set) show that a high in-domain score does not guarantee safe deployment.
+
+\paragraph{O3: detection delay.} An accurate but slow detector leaves the attacker time to act; the best delay in the corpus for a learning-based detector on real data is 10~s \cite{abr24}, to be compared with attacks that become effective in 4 to 7~s.
+
+\paragraph{O4: adaptive attackers.} Zeng \emph{et al.} design a false route compatible with the road \cite{zen18} and Shen \emph{et al.} exploit the structure of the fusion \cite{she20}. To our knowledge, few detectors in the corpus are evaluated against an attacker who knows the detector and tries to stay below its thresholds; the staircase of small biases of \cite{moh25} is a first step.
+
+\paragraph{O5: realism of the evaluated attacks.} Many evaluations inject the attack into recorded data. Yet digital injection does not reproduce the imperfections of a real radio spoofer, and an imperfect spoofer is too easy to spot \cite{cle22}.
+
+\paragraph{O6: embedded constraints and interpretability.} Deep networks require computation and are poorly interpretable; KalmanNet is presented as interpretable and of low complexity \cite{rev22}, which argues for hybrids rather than black boxes.
+
+\paragraph{O7: ethics and legal framework.} The transmission of falsified GNSS signals is regulated; published experiments limit the range \cite{abr24} or avoid transmission \cite{cle22}. A software simulator is the reasonable route for an academic project.
+
+\subsection{Limits of current approaches}
+
+\begin{itemize}
+\item \textbf{Kalman filter alone:} delicate tuning of $\mathbf{Q}$ and $\mathbf{R}$, Gaussian assumptions, slowness against gradual drifts (15~s to 3~minutes depending on the methods reported by \cite{cle22}).
+\item \textbf{Learning alone:} dependence on data, weak generalisation \cite{abr24}, no guarantee of behaviour out of distribution.
+\item \textbf{Hybrids:} little validated on road data against spoofing (T7); no study in the corpus combines a learned Kalman filter and a spoofing detector on road trajectories.
+\item \textbf{Multi-sensor fusion:} can be bypassed by a strategic attack \cite{she20}.
+\item \textbf{Detection without reaction:} most works stop at detection; mitigation (switching to inertial navigation, controlled stop) is less studied.
+\end{itemize}
+
+\subsection{Positioning of the contribution and of the implementation}
+
+The survey delivers the taxonomy, the comparative study and the identification of a gap: \emph{no work in the corpus evaluates, in a reproducible way and against a gradual route deviation, a detector that combines the residuals of a Kalman filter with a recurrent network, reporting both the F1 and the detection delay.} The second part of the project, a \textbf{simulator}, aims to fill this gap on a controlled case, without claiming validity on a real road. Figure~\ref{fig:simulateur} presents the envisaged architecture; its detailed design (data model, diagrams, algorithms) will be the subject of the implementation guide.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=6mm and 7mm,
+  blk/.style={draw=accent,fill=lightbg,rounded corners=2pt,minimum height=9mm,align=center,font=\sffamily\scriptsize,text width=2.4cm},
+  atk/.style={draw=accent2,fill=accent2!10,rounded corners=2pt,minimum height=9mm,align=center,font=\sffamily\scriptsize,text width=2.4cm},
+  det/.style={draw=accent,fill=accent!15,rounded corners=2pt,minimum height=9mm,align=center,font=\sffamily\scriptsize\bfseries,text width=2.8cm},
+  arr/.style={-{Stealth[length=2mm]},thick,color=accent}
+]
+\node[blk] (veh) {Simulated vehicle\\(bicycle model,\\route)};
+\node[blk,right=of veh] (gnss) {Noisy GNSS and IMU measurements};
+\node[atk,right=of gnss] (inj) {Attack injector\\(jump, ramp, staircase, diverted trajectory)};
+\node[det,below=8mm of gnss] (ekf) {EKF\\(residuals $\boldsymbol{\nu}_k$, NIS)};
+\node[det,right=of ekf,text width=3.4cm] (nn) {Detectors D1--D4\\(NIS, CUSUM, LSTM on raw data, LSTM on residuals)};
+\node[blk,right=of nn] (dec) {Decision\\(threshold, alert, stop)};
+\node[blk,below=8mm of nn] (viz) {Visualisation and metrics\\(F1, FPR, $T_{\mathrm{det}}$)};
+\draw[arr] (veh) -- (gnss);
+\draw[arr] (gnss) -- (inj);
+\draw[arr] (inj.south) |- ($(ekf.north)+(0,3mm)$) -- (ekf.north);
+\draw[arr] (ekf) -- (nn);
+\draw[arr] (nn) -- (dec);
+\draw[arr] (nn) -- (viz);
+\draw[arr] (dec.south) |- (viz.east);
+\end{tikzpicture}
+\caption{Architecture of the simulator: a simulated vehicle produces measurements, an injector inserts spoofing into them, an EKF produces residuals, four detectors analyse the same runs (D3 reads the raw measurements only), then the decision and the metrics are visualised.}
+\label{fig:simulateur}
+\end{figure}
+
+The reference scenario is the \textbf{gradual deviation of a vehicle from its route}, modelled by a drift that slowly departs from the planned trajectory, close to scenario S1 and to the staircase of \cite{moh25}; a jump and a staircase serve as additional profiles. Four detectors were compared on the same simulated runs:
+\begin{itemize}
+\item \textbf{D1}: the NIS test on the EKF innovation (Equation~\ref{eq:nis}), a memoryless threshold;
+\item \textbf{D2}: a CUSUM on the normalised EKF residuals, the classical way of accumulating small deviations over time;
+\item \textbf{D3}: an LSTM on raw measurements (displacement of the GPS position, speed, yaw rate, dead-reckoned heading) that never reads the filter outputs, a deliberately basic baseline in the spirit of the displacement-based prediction of \cite{moh25};
+\item \textbf{D4}: the hybrid, an LSTM on the normalised EKF residuals and the NIS. The network reads the run step by step and carries its memory forward, so that it is not limited to a fixed window.
+\end{itemize}
+All four use the same alarm rule (three consecutive positive steps), and their thresholds are set on 100 runs without attack so that they share the same target false-alarm rate (5\,\% per clean run). The indicators are those of Section~\ref{sec:donnees}, completed by the true cross-track deviation of the vehicle at the moment of the first alert.
+
+The objective was to test, on a controlled case, two research hypotheses, which are ours and are not established by any work in the corpus:
+\begin{description}[leftmargin=2.2em,style=sameline,font=\sffamily\bfseries\color{accent}]
+\item[H$_A$] The residuals of a Kalman filter make the same recurrent network easier to train and more effective than raw measurements, because the predictable motion has already been subtracted by the physical model (D4 against D3). The residuals contain no new information; the claim is that the representation is easier to learn from, which should appear as a lower detection delay and as a smaller degradation when the training set is reduced.
+\item[H$_B$] A learned detector on the residuals detects gradual drifts earlier than classical tests at an equal false-alarm rate (D4 against D1 and D2).
+\end{description}
+The criteria for deciding whether each hypothesis is supported were fixed before the experiments. For H$_A$: a lower median detection delay for D4 than for D3 across most of the tested drift types, at least equal recall. For H$_B$: a lower median detection delay for D4 than for both D1 and D2, with a difference larger than the variation between repeated trainings; if D4 only matches D2, the hypothesis is considered partly supported or not supported.
+
+\paragraph{Outcome.} On 450 simulated runs (whole-run split into training, validation and test sets), with the LSTMs trained over 10 random seeds, the median detection delays on the test runs were as follows (seconds; detection rate in brackets).
+\begin{center}
+\small
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Attack} & \textbf{D1 NIS} & \textbf{D2 CUSUM} & \textbf{D3 LSTM raw} & \textbf{D4 LSTM resid.} \\
+\midrule
+Jump & 0.2 (100\,\%) & 0.3 (100\,\%) & 11.1 (77\,\%) & 0.4 (100\,\%) \\
+Ramp & 29.5 (91\,\%) & 13.3 (100\,\%) & 73.6 (55\,\%) & 12.4 (100\,\%) \\
+Staircase & 25.3 (94\,\%) & 13.7 (100\,\%) & 61.4 (65\,\%) & 8.6 (100\,\%) \\
+\bottomrule
+\end{tabular}
+\end{center}
+H$_A$ is supported in this setup: D4 is faster and more reliable than D3 for every attack, D4 trained on 10\,\% of the data still beats D3 trained on all of it, and the worst D4 seed on ramps (25.7\,s) is faster than the best D3 seed (40.1\,s). H$_B$ is only partly supported: on staircases D4 is clearly earlier than D1 and D2, whereas on ramps it is about equal to the CUSUM (12.4\,s against 13.3\,s) and needs around half of the training data to match it. The plain NIS test is not sufficient against gradual attacks. The spread between training seeds is large, the false-alarm rate on clean test runs only approximately meets the target (6 to 11\,\%), and D3 is a basic baseline, so the gap should not be read as a statement about every raw-data detector. The results hold for the simulated model of the attack only (one route, attacks injected into the position reading, a non-adaptive attacker, 22 ramp and 17 staircase test runs). The test view and the full figures are given in the implementation guide.
