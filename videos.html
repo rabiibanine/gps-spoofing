@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vidéos : simulateur de leurrage GPS</title>
+<meta name="author" content="Rabii Banine">
+<meta name="description" content="Six cas filmés dans le simulateur : sans attaque, saut, rampe, escalier, dérive très lente et voiture guidée par sa vraie position.">
+<link rel="icon" href="web/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="web/style.css">
+</head>
+<body class="page-videos">
+
+<header class="site">
+  <div class="wrap bar">
+    <a class="brand" href="index.html"><img src="web/img/favicon.svg" alt="" width="26" height="26"><span>Leurrage GPS</span></a>
+    <nav class="links" aria-label="Pages du site">
+      <a href="index.html">Accueil</a>
+      <a href="simulation.html">Simulateur</a>
+      <a href="videos.html" aria-current="page">Vidéos</a>
+      <a href="article.html">Article</a>
+      <a href="guide.html">Guide</a>
+    </nav>
+  </div>
+</header>
+
+<div class="page-head">
+  <div class="wrap">
+    <p class="kicker">Démonstrations</p>
+    <h1>Six cas filmés dans le simulateur</h1>
+    <p class="lede">Chaque vidéo est un enregistrement du simulateur de ce site, avec le même bruit de capteur (graine 1).
+      Aux moments clés (début de l'attaque, sortie de voie, alarmes) l'image s'arrête quelques secondes
+      avec une explication. Le bouton sous chaque vidéo rejoue le même cas dans le simulateur, en pas à pas.</p>
+  </div>
+</div>
+
+<main class="wrap">
+  <div class="video-legend">
+    <span><i class="dot d1"></i>D1 : test du NIS</span>
+    <span><i class="dot d2"></i>D2 : CUSUM</span>
+    <span><i class="dot d4"></i>D4 : LSTM sur les résidus</span>
+    <span class="muted">Délai = temps entre le début de l'attaque (t = 40 s) et l'alarme.</span>
+  </div>
+
+  <div class="video-grid">
+
+    <article class="vcard" id="sans-attaque">
+      <video controls preload="metadata" poster="web/videos/sans-attaque.jpg" src="web/videos/sans-attaque.mp4"></video>
+      <div class="vbody">
+        <h2>1 · Sans attaque</h2>
+        <p>Un trajet normal. Ce qu'il faut regarder : les scores restent sous leurs seuils (tirets) du début à la fin,
+          et la voiture suit l'itinéraire. Les seuils sont réglés pour ne déclencher que sur environ 5 % des trajets sains.</p>
+        <ul class="vdelays"><li><i class="dot d1"></i>aucune alarme</li><li><i class="dot d2"></i>aucune alarme</li><li><i class="dot d4"></i>aucune alarme</li></ul>
+        <a class="btn ghost" href="simulation.html?attack=none&amp;seed=1&amp;guided=1">Rejouer dans le simulateur</a>
+      </div>
+    </article>
+
+    <article class="vcard" id="saut">
+      <video controls preload="metadata" poster="web/videos/saut.jpg" src="web/videos/saut.mp4"></video>
+      <div class="vbody">
+        <h2>2 · Saut brutal de 10 m</h2>
+        <p>À 40 s, la position GPS est décalée d'un coup de 10 m. Ce qu'il faut regarder : les trois détecteurs
+          réagissent presque ensemble, avant que la voiture ait eu le temps de dévier. Un saut est l'attaque la plus facile à voir.</p>
+        <ul class="vdelays"><li><i class="dot d1"></i>D1 : 0,2 s</li><li><i class="dot d2"></i>D2 : 0,3 s</li><li><i class="dot d4"></i>D4 : 0,4 s</li></ul>
+        <a class="btn ghost" href="simulation.html?attack=jump&amp;jump=10&amp;seed=1&amp;guided=1">Rejouer dans le simulateur</a>
+      </div>
+    </article>
+
+    <article class="vcard" id="rampe">
+      <video controls preload="metadata" poster="web/videos/rampe.jpg" src="web/videos/rampe.mp4"></video>
+      <div class="vbody">
+        <h2>3 · Dérive lente : rampe de 0,3 m/s</h2>
+        <p>Le décalage grandit de 0,3 m chaque seconde ; aucune mesure isolée ne paraît anormale. Ce qu'il faut regarder :
+          le filtre suit le faux GPS et la voiture quitte sa voie. CUSUM et le LSTM, qui ont de la mémoire, alertent
+          bien avant le NIS.</p>
+        <ul class="vdelays"><li><i class="dot d1"></i>D1 : 36,1 s</li><li><i class="dot d2"></i>D2 : 12,5 s</li><li><i class="dot d4"></i>D4 : 12,6 s</li></ul>
+        <a class="btn ghost" href="simulation.html?attack=ramp&amp;ramp=0.3&amp;seed=1&amp;guided=1">Rejouer dans le simulateur</a>
+      </div>
+    </article>
+
+    <article class="vcard" id="escalier">
+      <video controls preload="metadata" poster="web/videos/escalier.jpg" src="web/videos/escalier.mp4"></video>
+      <div class="vbody">
+        <h2>4 · Escalier : 1 m toutes les 3 s</h2>
+        <p>Le GPS est décalé par petites marches de 1 m, chacune noyée dans le bruit du capteur. Ce qu'il faut regarder :
+          le LSTM sur les résidus alerte le premier, car il reconnaît l'accumulation des marches.</p>
+        <ul class="vdelays"><li><i class="dot d1"></i>D1 : 34,0 s</li><li><i class="dot d2"></i>D2 : 11,9 s</li><li><i class="dot d4"></i>D4 : 8,5 s</li></ul>
+        <a class="btn ghost" href="simulation.html?attack=staircase&amp;stepsize=1&amp;stepint=3&amp;seed=1&amp;guided=1">Rejouer dans le simulateur</a>
+      </div>
+    </article>
+
+    <article class="vcard" id="derive-tres-lente">
+      <video controls preload="metadata" poster="web/videos/derive-tres-lente.jpg" src="web/videos/derive-tres-lente.mp4"></video>
+      <div class="vbody">
+        <h2>5 · Cas difficile : rampe de 0,1 m/s</h2>
+        <p>Une dérive trois fois plus lente. Ce qu'il faut regarder : les alarmes arrivent beaucoup plus tard, alors que la
+          voiture s'écarte déjà de sa voie. Plus l'attaque est lente, plus elle est discrète : c'est la limite de l'approche.</p>
+        <ul class="vdelays"><li><i class="dot d1"></i>D1 : 78,8 s</li><li><i class="dot d2"></i>D2 : 33,9 s</li><li><i class="dot d4"></i>D4 : 34,6 s</li></ul>
+        <a class="btn ghost" href="simulation.html?attack=ramp&amp;ramp=0.1&amp;seed=1&amp;guided=1">Rejouer dans le simulateur</a>
+      </div>
+    </article>
+
+    <article class="vcard" id="conduite-vraie-position">
+      <video controls preload="metadata" poster="web/videos/conduite-vraie-position.jpg" src="web/videos/conduite-vraie-position.mp4"></video>
+      <div class="vbody">
+        <h2>6 · Même attaque, voiture guidée par sa vraie position</h2>
+        <p>La rampe de 0,3 m/s du cas 3, mais la voiture braque d'après sa vraie position. Ce qu'il faut regarder : les
+          détecteurs voient toujours l'attaque, mais la voiture reste sur sa route. C'est la boucle fermée (braquer d'après
+          l'estimation) qui rend l'attaque dangereuse.</p>
+        <ul class="vdelays"><li><i class="dot d1"></i>D1 : 36,1 s</li><li><i class="dot d2"></i>D2 : 12,4 s</li><li><i class="dot d4"></i>D4 : 12,4 s</li></ul>
+        <a class="btn ghost" href="simulation.html?attack=ramp&amp;ramp=0.3&amp;fromest=0&amp;seed=1&amp;guided=1">Rejouer dans le simulateur</a>
+      </div>
+    </article>
+
+  </div>
+
+  <p class="muted video-note">Les délais ci-dessus concernent ce seul trajet (graine 1). Les délais médians sur 100 trajets
+    sont donnés dans le <a href="guide.html#vue-de-test">guide</a> et dans l'<a href="article.html">article</a>.
+    Les vidéos sont produites par <code>node web/videos/record.js</code> (voir le README).</p>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <p>Code source : <code>src/gps_spoofing</code> (Python), <code>scripts/</code> (expériences) et <code>web/</code> (ce site).</p>
+    <p>Projet de module Cybersécurité · Sujet 28 · Rabii Banine</p>
+  </div>
+</footer>
+</body>
+</html>

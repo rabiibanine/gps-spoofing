@@ -43,14 +43,75 @@
     const a = $("attack").value;
     document.querySelectorAll("[data-attack]").forEach((el) => (el.hidden = el.dataset.attack !== a));
     document.querySelector('[data-for="start"]').hidden = a === "none";
+    document.querySelectorAll("[data-attack-value]").forEach((c) => c.setAttribute("aria-checked", String(c.dataset.attackValue === a)));
+    $("recap").innerHTML = recapText();
+  }
+  function setAttack(v) {
+    $("attack").value = v;
+    refreshControls();
   }
   Object.keys(sliders).forEach((id) => $(id).addEventListener("input", refreshControls));
-  $("attack").addEventListener("change", refreshControls);
+  ["fromest", "seed"].forEach((id) => $(id).addEventListener("input", refreshControls));
+  document.querySelectorAll("[data-attack-value]").forEach((c) =>
+    c.addEventListener("click", () => {
+      setAttack(c.dataset.attackValue);
+      if (mode === "quick") launch(true);
+    })
+  );
   $("dice").addEventListener("click", () => {
     $("seed").value = Math.floor(Math.random() * 100000);
-    launch(true);
+    refreshControls();
+    if (mode === "quick") launch(true);
   });
   $("run").addEventListener("click", () => launch(true));
+
+  /** Le scénario choisi, en une phrase. */
+  function recapText() {
+    const a = $("attack").value;
+    const cfg = {
+      jump_size: +$("jump").value,
+      ramp_rate: +$("ramp").value,
+      step_size: +$("stepsize").value,
+      step_interval: +$("stepint").value,
+    };
+    const drive = $("fromest").checked
+      ? "La voiture se dirige d'après son <b>estimation Kalman</b>"
+      : "La voiture se dirige d'après sa <b>vraie position</b>";
+    const atk =
+      a === "none"
+        ? "<b>Aucune attaque</b> : un trajet normal de 1,3 km à 10 m/s."
+        : `<b>${ATTACK_TXT[a](cfg)[0].toUpperCase() + ATTACK_TXT[a](cfg).slice(1)}</b> sur le GPS, à partir de ${fr(+$("start").value, 0)} s.`;
+    return `${atk} ${drive} ; graine du bruit : ${Math.max(0, Math.floor(+$("seed").value || 0))}.`;
+  }
+
+  // ------------------------------------------------------------------ réglage pas à pas
+  let mode = "steps";
+  let step = 1;
+  function showStep(n) {
+    step = Math.max(1, Math.min(4, n));
+    const panel = $("controls");
+    panel.querySelectorAll(".wstep").forEach((el) => (el.hidden = mode === "steps" && +el.dataset.step !== step));
+    panel.querySelectorAll("[data-goto-step]").forEach((b) => {
+      const k = +b.dataset.gotoStep;
+      b.classList.toggle("current", k === step);
+      b.classList.toggle("done", k < step);
+      if (k === step) b.setAttribute("aria-current", "step");
+      else b.removeAttribute("aria-current");
+    });
+    $("prev").disabled = step === 1;
+    $("next").hidden = step === 4;
+  }
+  function setMode(m) {
+    mode = m;
+    $("controls").classList.toggle("mode-steps", m === "steps");
+    $("controls").classList.toggle("mode-quick", m === "quick");
+    document.querySelectorAll("[data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === m)));
+    showStep(m === "steps" ? step : 4);
+  }
+  document.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
+  document.querySelectorAll("[data-goto-step]").forEach((b) => b.addEventListener("click", () => showStep(+b.dataset.gotoStep)));
+  $("prev").addEventListener("click", () => showStep(step - 1));
+  $("next").addEventListener("click", () => showStep(step + 1));
 
   const PRESETS = {
     ramp: { attack: "ramp", ramp: 0.3, start: 40 },
@@ -104,6 +165,8 @@
       };
     }
     sim = { cfg, out, n, scores, alarms, startIdx, attacked, events: buildEvents(cfg, out, alarms, startIdx) };
+    guideShown = new Set();
+    hideCallout();
     sim.ranges = computeRanges(sim);
     $("scrub").max = n - 1;
     setIdx(play ? 0 : n - 1);
@@ -133,11 +196,12 @@
         : "Départ : la voiture se dirige d'après sa <b>vraie</b> position. L'attaque pourra fausser l'estimation, pas la conduite.",
     });
     if (cfg.attack_type !== "none") {
-      ev.push({ i: startIdx, cls: "attack", html: `Début de l'attaque : <b>${ATTACK_TXT[cfg.attack_type](cfg)}</b> sur la position GPS.` });
+      ev.push({ i: startIdx, kind: "attack", cls: "attack", html: `Début de l'attaque : <b>${ATTACK_TXT[cfg.attack_type](cfg)}</b> sur la position GPS.` });
       const out1 = out.cte.findIndex((v, i) => i >= startIdx && Math.abs(v) > LANE_HALF);
       if (out1 >= 0)
         ev.push({
           i: out1,
+          kind: "lane",
           cls: "warn",
           html: `La voiture <b>sort de sa voie</b> (écart réel &gt; ${fr(LANE_HALF, 2)} m), ${fr(out.t[out1] - cfg.attack_start)} s après le début de l'attaque, alors qu'elle se croit à ${fr(Math.abs(out.est_cte[out1]))} m de sa route.`,
         });
@@ -145,10 +209,12 @@
     for (const d of DETS) {
       const a = alarms[d.key];
       if (a.falseAt !== null)
-        ev.push({ i: a.falseAt, cls: "bad", html: `<b style="color:${d.color}">${d.key}</b> : fausse alarme (aucune attaque en cours).` });
+        ev.push({ i: a.falseAt, kind: "false", det: d.key, cls: "bad", html: `<b style="color:${d.color}">${d.key}</b> : fausse alarme (aucune attaque en cours).` });
       if (a.hitAt !== null)
         ev.push({
           i: a.hitAt,
+          kind: "alarm",
+          det: d.key,
           cls: "good",
           html: `<b style="color:${d.color}">${d.key}</b> donne l'alerte ${fr(out.t[a.hitAt] - cfg.attack_start)} s après le début de l'attaque ; la voiture est alors à ${fr(Math.abs(out.cte[a.hitAt]))} m de sa route.`,
         });
@@ -169,7 +235,11 @@
     draw();
   }
   function startPlaying() {
-    if (idx >= sim.n - 1) setIdx(0);
+    if (idx >= sim.n - 1) {
+      setIdx(0);
+      guideShown = new Set();
+    }
+    hideCallout();
     playing = true;
     acc = 0;
     lastFrame = performance.now();
@@ -189,11 +259,64 @@
     if (acc >= 1) {
       const step = Math.floor(acc);
       acc -= step;
+      const from = idx;
+      const stop = nextGuideStop(from, Math.min(sim.n - 1, idx + step));
+      if (stop !== null) {
+        setIdx(stop);
+        stopPlaying();
+        return showCallout(stop);
+      }
       setIdx(idx + step);
     }
     if (idx >= sim.n - 1) return stopPlaying();
     requestAnimationFrame(tick);
   }
+
+  // ------------------------------------------------------------------ pauses commentées
+  let guideShown = new Set();
+  /** Premier événement commenté dans ]from, to], ou null. */
+  function nextGuideStop(from, to) {
+    if (!$("guided").checked) return null;
+    const ev = sim.events.find((e) => e.kind && e.i > from && e.i <= to && !guideShown.has(e));
+    return ev ? ev.i : null;
+  }
+  const WHY = {
+    attack: (cfg) =>
+      ({
+        jump: "Le décalage arrive d'un coup : la mesure GPS « saute » loin de ce que le filtre de Kalman attendait. C'est le cas le plus facile à détecter.",
+        ramp: "Le décalage grandit lentement : à chaque pas, la mesure ne s'écarte presque pas de ce que le filtre attend, et le filtre suit la dérive.",
+        staircase: "De petites marches régulières : chacune reste noyée dans le bruit du GPS (1 m), mais elles s'additionnent.",
+      })[cfg.attack_type] +
+      (cfg.control_from_estimate
+        ? " La voiture ne sait rien : regardez la courbe orange (ce que l'attaquant injecte) dans le graphique du bas."
+        : " Ici la voiture se dirige d'après sa vraie position : l'estimation sera trompée, mais pas la conduite."),
+    lane: () =>
+      "Sa position estimée (en violet) est restée sur la route : en « corrigeant » une erreur qui n'existe pas, la voiture s'est réellement déportée. C'est la boucle fermée qui transforme le mensonge en écart physique.",
+    alarm: (cfg, det) =>
+      ({
+        "D1 NIS": "Le test du NIS ne regarde qu'un pas à la fois : il réagit quand un résidu isolé devient trop grand pour être du bruit.",
+        "D2 CUSUM": "Le CUSUM additionne les petits résidus qui penchent toujours du même côté : une dérive finit par dépasser son seuil.",
+        "D4 LSTM": "Le LSTM lit toute la suite des résidus avec une mémoire : il a appris à reconnaître la « signature » d'une attaque.",
+      })[det],
+    false: () =>
+      "Aucune attaque n'est en cours : c'est une fausse alarme. Les seuils sont réglés pour que cela arrive sur environ 5 % des trajets sains.",
+  };
+  function showCallout(i) {
+    const evs = sim.events.filter((e) => e.kind && e.i === i && !guideShown.has(e));
+    evs.forEach((e) => guideShown.add(e));
+    $("gc-time").textContent = `t = ${fr(sim.out.t[i])} s`;
+    $("gc-text").innerHTML = evs.map((e) => `<p class="gc-what">${e.html}</p><p class="gc-why">${WHY[e.kind](sim.cfg, e.det)}</p>`).join("");
+    $("callout").hidden = false;
+  }
+  function hideCallout() {
+    $("callout").hidden = true;
+  }
+  $("gc-next").addEventListener("click", startPlaying);
+  $("gc-skip").addEventListener("click", () => {
+    $("guided").checked = false;
+    startPlaying();
+  });
+
   $("play").addEventListener("click", () => (playing ? stopPlaying() : startPlaying()));
   $("end").addEventListener("click", () => {
     stopPlaying();
@@ -201,6 +324,7 @@
   });
   $("scrub").addEventListener("input", (e) => {
     stopPlaying();
+    hideCallout();
     setIdx(+e.target.value);
   });
 
@@ -427,6 +551,30 @@
   });
 
   // ------------------------------------------------------------------ démarrage
+  /** Réglages passés dans l'adresse, ex. simulation.html?attack=ramp&ramp=0.3&seed=7 (liens de la page Vidéos). */
+  function applyUrl() {
+    const q = new URLSearchParams(location.search);
+    if (![...q.keys()].length) return false;
+    if (["ramp", "staircase", "jump", "none"].includes(q.get("attack"))) $("attack").value = q.get("attack");
+    for (const id of ["start", "jump", "ramp", "stepsize", "stepint", "seed"]) if (q.has(id)) $(id).value = q.get(id);
+    if (q.has("fromest")) $("fromest").checked = q.get("fromest") !== "0";
+    if (q.has("guided")) $("guided").checked = q.get("guided") !== "0";
+    if (q.has("speed")) $("speed").value = q.get("speed");
+    if (q.get("mode") === "quick") setMode("quick");
+    return true;
+  }
+
+  // accès pour le script d'enregistrement des vidéos (web/videos/record.js)
+  window.GPSApp = {
+    get sim() { return sim; },
+    get idx() { return idx; },
+    setIdx: (i) => { stopPlaying(); setIdx(i); },
+    showCallout,
+    hideCallout,
+  };
+
+  const fromUrl = applyUrl();
   refreshControls();
+  showStep(fromUrl ? 4 : 1);
   launch(false);
 })();
